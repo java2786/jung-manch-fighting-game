@@ -46,7 +46,7 @@ be added without rewriting the combat engine.
     fabric, expressive face, compact martial-arts stance, and
     accessories shown in the supplied sheet.
 -   Design intent: quick movement, fast light attacks, agile-looking
-    kicks, distinctive energy special attack, clear hit/victory/defeat
+    kicks, distinctive blue energy special attack, clear hit/victory/defeat
     reactions.
 
 Use the existing SpoonTail sheet. Do not redesign the character.
@@ -60,7 +60,7 @@ Use the existing SpoonTail sheet. Do not redesign the character.
     samurai-inspired accessories, and appearance shown in the supplied
     sheet.
 -   Design intent: grounded stance, readable punches and kicks,
-    distinctive blue energy special attack, clear hit/victory/defeat
+    distinctive energy special attack, clear hit/victory/defeat
     reactions.
 
 Use the existing KettleRonin sheet. Do not redesign the character.
@@ -179,9 +179,9 @@ cooldowns and state restrictions.
 
 ## 9. Special attacks
 
--   SpoonTail: distinctive energy-based special attack using the effect
+-   SpoonTail: distinctive blue energy special attack using the effect
     in the supplied sheet.
--   KettleRonin: distinctive blue energy special attack using the effect
+-   KettleRonin: distinctive energy-based special attack using the effect
     in the supplied sheet.
 
 Preserve available frames and effects. Special attacks obey cooldown,

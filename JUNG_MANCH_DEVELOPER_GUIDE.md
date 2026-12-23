@@ -131,12 +131,12 @@ The first release will include:
 **SpoonTail**
 - Fighting style: Agile Ninja.
 - Strength: Speed and quick attacks.
-- Special move: Energy-based attack.
+- Special move: Blue energy attack.
 
 **KettleRonin**
 - Fighting style: Samurai.
 - Strength: Balanced combat and powerful attacks.
-- Special move: Blue energy attack.
+- Special move: Energy-based attack.
 
 Both characters have existing animation sprite sheets.
 

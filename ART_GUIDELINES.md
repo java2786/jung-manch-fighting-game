@@ -19,11 +19,8 @@ All original assets remain under `art-source/`.
 
 ### Character package
 
-Corrected package:
-`art-source/`
-
+Corrected package: `art-source/`
 Extracted references: `art-source/package/`
-
 Expected files: - `SpoonTail_Atlas_PREVIEW_ONLY.png` -
 `KettleRonin_Atlas_PREVIEW_ONLY.png` -
 `Shared_Atlas_Layout_CORRECTED_STATUS.json` -
