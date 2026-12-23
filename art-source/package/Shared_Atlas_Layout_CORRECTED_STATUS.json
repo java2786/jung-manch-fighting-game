@@ -1,0 +1,125 @@
+{
+  "packageStatus": "NOT_PRODUCTION_READY",
+  "assets": {
+    "SpoonTail": {
+      "file": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+      "actualDimensionsPx": {
+        "width": 766,
+        "height": 1012
+      },
+      "verifiedAtlas": false,
+      "frameCoordinates": null
+    },
+    "KettleRonin": {
+      "file": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+      "actualDimensionsPx": {
+        "width": 766,
+        "height": 1012
+      },
+      "verifiedAtlas": false,
+      "frameCoordinates": null
+    }
+  },
+  "requestedAtlasSpecification": {
+    "width": 4608,
+    "height": 6656,
+    "cellWidth": 768,
+    "cellHeight": 512,
+    "columns": 6,
+    "rows": 13,
+    "format": "PNG",
+    "colorMode": "RGBA",
+    "background": "genuine transparency required"
+  },
+  "requestedAnimations": [
+    {
+      "name": "IDLE",
+      "row": 0,
+      "expectedFrameCount": 4
+    },
+    {
+      "name": "WALK",
+      "row": 1,
+      "expectedFrameCount": 6
+    },
+    {
+      "name": "JUMP",
+      "row": 2,
+      "expectedFrameCount": 4
+    },
+    {
+      "name": "CROUCH",
+      "row": 3,
+      "expectedFrameCount": 2
+    },
+    {
+      "name": "BLOCK",
+      "row": 4,
+      "expectedFrameCount": 3
+    },
+    {
+      "name": "LIGHT PUNCH",
+      "row": 5,
+      "expectedFrameCount": 3
+    },
+    {
+      "name": "HEAVY PUNCH",
+      "row": 6,
+      "expectedFrameCount": 4
+    },
+    {
+      "name": "LIGHT KICK",
+      "row": 7,
+      "expectedFrameCount": 3
+    },
+    {
+      "name": "HEAVY KICK",
+      "row": 8,
+      "expectedFrameCount": 4
+    },
+    {
+      "name": "HIT",
+      "row": 9,
+      "expectedFrameCount": 3
+    },
+    {
+      "name": "SPECIAL ATTACK",
+      "row": 10,
+      "expectedFrameCount": 4
+    },
+    {
+      "name": "VICTORY",
+      "row": 11,
+      "expectedFrameCount": 4
+    },
+    {
+      "name": "DEFEAT",
+      "row": 12,
+      "expectedFrameCount": 4
+    }
+  ],
+  "totalExpectedFramesPerCharacter": 48,
+  "coordinateContract": {
+    "status": "SPECIFICATION_ONLY_NOT_VERIFIED_AGAINST_PREVIEW_IMAGES",
+    "formula": {
+      "sourceX": "frameIndex * 768",
+      "sourceY": "animationRow * 512"
+    },
+    "javascript": [
+      "const FRAME_WIDTH = 768;",
+      "const FRAME_HEIGHT = 512;",
+      "const sourceX = frameIndex * FRAME_WIDTH;",
+      "const sourceY = animationRow * FRAME_HEIGHT;"
+    ]
+  },
+  "validation": {
+    "imageDimensionsMatchSpecification": false,
+    "backgroundArtifactsPresent": true,
+    "gridLinesOrCellBoundariesVisible": true,
+    "genuineTransparencyValidated": false,
+    "characterContainmentValidated": false,
+    "frameAlignmentValidated": false,
+    "animationFramesVerified": false,
+    "note": "The supplied images are 766x1012 preview crops. They are not sprite atlases. Requested atlas coordinates describe the target specification only and must not be used to crop these preview files."
+  }
+}
