@@ -119,6 +119,21 @@ export class Combatant {
     return this.cooldowns.get(id) ?? 0;
   }
 
+  public reset(x: number, facing: 'left' | 'right'): void {
+    this.health = MAX_HEALTH;
+    this.currentAttack = null;
+    this.attackPhase = null;
+    this.activeHitbox = null;
+    this.lastDamage = 0;
+    this.phaseRemaining = 0;
+    this.hitStunRemaining = 0;
+    this.knockbackVelocity = 0;
+    this.cooldowns.clear();
+    this.hitTargets.clear();
+    this.execution = 0;
+    this.fighter.reset(x, facing);
+  }
+
   public get currentExecution(): number {
     return this.execution;
   }

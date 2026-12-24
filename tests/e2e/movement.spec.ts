@@ -4,6 +4,14 @@ test('retains Stage 3 movement, animation, release, and arena-boundary coverage'
   await page.goto('/');
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-fighting-environment-ready', 'true');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const api = (window as Window & { __jungManchGame?: { setAIEnabledForTesting: (enabled: boolean) => void; setSeparationEnabledForTesting: (enabled: boolean) => void; fastForwardCountdownForTesting: () => void } }).__jungManchGame;
+    api?.setAIEnabledForTesting(false);
+    api?.setSeparationEnabledForTesting(false);
+    api?.fastForwardCountdownForTesting();
+  });
+  await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING');
   await expect(canvas).toHaveAttribute('data-player-rendered', 'true');
   await expect(canvas).toHaveAttribute('data-opponent-rendered', 'true');
   await expect(canvas).toHaveAttribute('data-player-state', 'idle');

@@ -7,16 +7,27 @@ type CombatApi = {
   setOpponentBlocking: (blocked: boolean) => void;
   startOpponentAttack: (id: AttackId) => boolean;
   setHitboxVisualization: (enabled: boolean) => void;
+  setAIEnabledForTesting: (enabled: boolean) => void;
+  fastForwardCountdownForTesting: () => void;
 };
 
 async function loadCombat(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.locator('canvas')).toHaveAttribute('data-fighting-environment-ready', 'true');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-fighting-environment-ready', 'true');
+  await page.keyboard.press('Enter');
+  await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');
+  await page.evaluate(() => {
+    const api = (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame;
+    api?.setAIEnabledForTesting(false);
+    api?.fastForwardCountdownForTesting();
+  });
+  await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING');
 }
 
 async function putTargetInRange(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const api = (window as Window & { __jungManchCombat?: CombatApi }).__jungManchCombat;
+    const api = (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame;
     const x = api?.getState().player.fighter.x ?? 430;
     api?.positionOpponent(x + 80);
   });
@@ -39,6 +50,7 @@ for (const { key, attack, damage } of attackCases) {
     await expect(canvas).toHaveAttribute('data-player-attack', attack);
     await expect(canvas).toHaveAttribute('data-player-animation', `spoontail-${attack}`);
     await expect.poll(() => canvas.getAttribute('data-opponent-health')).toBe(String(100 - damage));
+    await expect(canvas).toHaveAttribute('data-opponent-health-ratio', String((100 - damage) / 100));
     await expect(canvas).toHaveAttribute('data-opponent-state', 'hit-reaction');
     await page.waitForTimeout(650);
     expect(await canvas.getAttribute('data-opponent-health')).toBe(String(100 - damage));
@@ -66,19 +78,20 @@ test('a distant target is not hit and development hitbox visualization toggles',
   await page.waitForTimeout(650);
   expect(await canvas.getAttribute('data-opponent-health')).toBe('100');
   await page.keyboard.up('j');
-  await page.keyboard.press('h');
+  await page.keyboard.down('h');
   await expect(canvas).toHaveAttribute('data-hitboxes-visible', 'true');
+  await page.keyboard.up('h');
 });
 
 test('blocking reduces damage and prevents normal hit reaction', async ({ page }) => {
   await loadCombat(page);
   await putTargetInRange(page);
   const canvas = page.locator('canvas');
-  await page.evaluate(() => (window as Window & { __jungManchCombat?: CombatApi }).__jungManchCombat?.setOpponentBlocking(true));
+  await page.evaluate(() => (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame?.setOpponentBlocking(true));
   await page.keyboard.press('j');
   await expect.poll(() => canvas.getAttribute('data-opponent-health')).toBe('98');
   await expect(canvas).toHaveAttribute('data-opponent-state', 'blocking');
-  const blockedHit = await page.evaluate(() => (window as Window & { __jungManchCombat?: CombatApi }).__jungManchCombat?.getState().hits[0]);
+  const blockedHit = await page.evaluate(() => (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame?.getState().hits[0]);
   expect(blockedHit).toMatchObject({ attackId: 'light-punch', damage: 2, blocked: true });
 });
 
@@ -86,7 +99,7 @@ test('Player 1 block holds through an incoming training-target attack', async ({
   await loadCombat(page);
   await putTargetInRange(page);
   const canvas = page.locator('canvas');
-  const started = await page.evaluate(() => (window as Window & { __jungManchCombat?: CombatApi }).__jungManchCombat?.startOpponentAttack('light-punch'));
+  const started = await page.evaluate(() => (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame?.startOpponentAttack('light-punch'));
   expect(started).toBe(true);
   await page.keyboard.down('l');
   await expect.poll(() => canvas.getAttribute('data-player-health')).toBe('98');
@@ -98,7 +111,7 @@ test('KettleRonin uses the shared combat model and its own attack animation', as
   await loadCombat(page);
   await putTargetInRange(page);
   const canvas = page.locator('canvas');
-  const started = await page.evaluate(() => (window as Window & { __jungManchCombat?: CombatApi }).__jungManchCombat?.startOpponentAttack('light-punch'));
+  const started = await page.evaluate(() => (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame?.startOpponentAttack('light-punch'));
   expect(started).toBe(true);
   await expect(canvas).toHaveAttribute('data-opponent-animation', 'kettleronin-light-punch');
   await expect.poll(() => canvas.getAttribute('data-player-health')).toBe('95');
@@ -110,7 +123,7 @@ test('valid unblocked hits cause knockback and hit stun', async ({ page }) => {
   const canvas = page.locator('canvas');
   await page.keyboard.press('k');
   await expect(canvas).toHaveAttribute('data-opponent-state', 'hit-reaction');
-  const state = await page.evaluate(() => (window as Window & { __jungManchCombat?: CombatApi }).__jungManchCombat?.getState());
+  const state = await page.evaluate(() => (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame?.getState());
   expect(state?.opponent.state).toBe('hit-reaction');
   expect(state?.opponent.fighter.x).toBeGreaterThan(state?.player.fighter.x ?? 0);
 });

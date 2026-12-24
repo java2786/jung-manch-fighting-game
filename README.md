@@ -50,9 +50,9 @@ npm run assets:preview
 
 The production client build is emitted to `client/dist`; the server build is emitted to `server/dist`.
 
-## Stage 4 combat practice
+## Stage 5 single-player match
 
-Run `npm run dev:client` and open <http://127.0.0.1:5173>. The dojo environment shows SpoonTail as Player 1 and KettleRonin as a stationary training target. A deterministic development interface in the browser test harness can reposition the target, make it block, or start a target attack; there is no opponent AI or second keyboard player.
+Run `npm run dev:client` and open <http://127.0.0.1:5173>. Press **Enter** at READY to start a 3-second countdown and a 90-second single-player match against the KettleRonin computer opponent. After a result, press **Enter** to reset and start a rematch. **Escape** returns to READY and resets the current match.
 
 - `A` / `D` — move left and right
 - `W` — jump; `S` — crouch while held
@@ -60,4 +60,4 @@ Run `npm run dev:client` and open <http://127.0.0.1:5173>. The dojo environment 
 - `U` — light kick; `I` — heavy kick; `O` — special
 - `L` — block; `H` — toggle hitbox visualization
 
-The HUD shows health and current fighter states. See [docs/stage-4.md](docs/stage-4.md) for attack values, combat rules, validation, and limitations. Movement architecture is documented in [docs/stage-3.md](docs/stage-3.md).
+The HUD shows both health bars, match time, match state, and AI state. The AI approaches, maintains a preferred distance, chooses weighted attacks, occasionally blocks, and respects combat recovery and cooldowns. See [docs/stage-5.md](docs/stage-5.md) for match and AI rules, validation, and limitations. Earlier movement and combat details remain in [docs/stage-3.md](docs/stage-3.md) and [docs/stage-4.md](docs/stage-4.md).

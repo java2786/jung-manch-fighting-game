@@ -107,6 +107,15 @@ export class FighterModel {
     if (this.grounded) this.velocityY = 0;
   }
 
+  public reset(x: number, facing: FacingDirection): void {
+    this.x = this.clampX(x);
+    this.y = this.config.groundY;
+    this.velocityY = 0;
+    this.grounded = true;
+    this.facing = facing;
+    this.state = 'idle';
+  }
+
   public clampHorizontal(value: number): number {
     return this.clampX(value);
   }
