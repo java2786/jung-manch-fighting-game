@@ -50,14 +50,12 @@ npm run assets:preview
 
 The production client build is emitted to `client/dist`; the server build is emitted to `server/dist`.
 
-## Stage 5 single-player match
+## Stage 6 — single-player and local two-player matches
 
-Run `npm run dev:client` and open <http://127.0.0.1:5173>. Press **Enter** at READY to start a 3-second countdown and a 90-second single-player match against the KettleRonin computer opponent. After a result, press **Enter** to reset and start a rematch. **Escape** returns to READY and resets the current match.
+Run `npm run dev:client` and open <http://127.0.0.1:5173>. At READY, press **1** for SpoonTail versus the KettleRonin AI or **2** for local two-player, then press **Enter** to start the 3-second countdown. Mode changes are accepted only at READY. After a result, press **Enter** to reset and rematch in the selected mode. **Escape** resets and returns to READY.
 
-- `A` / `D` — move left and right
-- `W` — jump; `S` — crouch while held
-- `J` — light punch; `K` — heavy punch
-- `U` — light kick; `I` — heavy kick; `O` — special
-- `L` — block; `H` — toggle hitbox visualization
+- **Player 1:** `A` / `D` move, `W` jump, `S` crouch, `J` / `K` punch, `U` / `I` kick, `O` special, `L` block.
+- **Player 2 (local mode):** arrow keys move/jump/crouch, numpad `1` / `2` punch, numpad `4` / `5` kick, numpad `6` special, right `Shift` block.
+- `H` toggles hitbox visualization during development.
 
-The HUD shows both health bars, match time, match state, and AI state. The AI approaches, maintains a preferred distance, chooses weighted attacks, occasionally blocks, and respects combat recovery and cooldowns. See [docs/stage-5.md](docs/stage-5.md) for match and AI rules, validation, and limitations. Earlier movement and combat details remain in [docs/stage-3.md](docs/stage-3.md) and [docs/stage-4.md](docs/stage-4.md).
+The HUD shows both fighters, health bars, match time, mode, and mode-specific control instructions. AI decisions run only in single-player mode. See [docs/stage-6.md](docs/stage-6.md), [docs/stage-5.md](docs/stage-5.md), [docs/stage-3.md](docs/stage-3.md), and [docs/stage-4.md](docs/stage-4.md) for implementation details and validation.

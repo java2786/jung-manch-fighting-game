@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { FighterModel, type FighterSnapshot } from '../fighter/FighterModel';
+import { FighterModel, type FighterSnapshot, type MovementInput } from '../fighter/FighterModel';
 import { loadCharacterMetadata, playFighterAnimation, registerCharacterAnimations } from '../fighter/CharacterAnimations';
-import { PlayerController } from '../input/PlayerController';
+import { PlayerController, PLAYER_2_MAPPING, type GameMode } from '../input/PlayerController';
 import { Combatant } from '../combat/Combatant';
 import { CombatEngine, type HitEvent } from '../combat/CombatEngine';
 import type { AttackId } from '../combat/AttackDefinitions';
@@ -10,7 +10,7 @@ import { MatchManager, type MatchState } from '../match/MatchManager';
 
 type CombatantSnapshot = { fighter: FighterSnapshot; health: number; state: string; attack: AttackId | null; phase: string | null; cooldowns: Record<AttackId, number> };
 type GameApi = {
-  getState: () => { player: CombatantSnapshot; opponent: CombatantSnapshot; hits: HitEvent[]; matchState: MatchState; timeRemainingSeconds: number; countdownRemainingSeconds: number; aiState: AIState };
+  getState: () => { player: CombatantSnapshot; opponent: CombatantSnapshot; hits: HitEvent[]; matchState: MatchState; timeRemainingSeconds: number; countdownRemainingSeconds: number; aiState: AIState; mode: GameMode };
   positionOpponent: (x: number) => void;
   setOpponentBlocking: (blocked: boolean) => void;
   startOpponentAttack: (id: AttackId) => boolean;
@@ -36,6 +36,7 @@ export class FightingScene extends Phaser.Scene {
   private playerSprite!: Phaser.GameObjects.Sprite;
   private opponentSprite!: Phaser.GameObjects.Sprite;
   private controller!: PlayerController;
+  private playerTwoController!: PlayerController;
   private ai!: AIController;
   private readonly match = new MatchManager();
   private readonly combatEngine = new CombatEngine();
@@ -43,9 +44,12 @@ export class FightingScene extends Phaser.Scene {
   private hitboxGraphics!: Phaser.GameObjects.Graphics;
   private overlay!: Phaser.GameObjects.Rectangle;
   private overlayText!: Phaser.GameObjects.Text;
+  private opponentLabel!: Phaser.GameObjects.Text;
+  private controlsText!: Phaser.GameObjects.Text;
   private timerText!: Phaser.GameObjects.Text;
   private stateText!: Phaser.GameObjects.Text;
   private aiEnabled = true;
+  private mode: GameMode = 'SINGLE_PLAYER';
   private enforceSeparationEnabled = true;
   private showHitboxes = false;
   private lastHits: HitEvent[] = [];
@@ -93,17 +97,17 @@ export class FightingScene extends Phaser.Scene {
     this.healthGraphics = this.add.graphics().setDepth(6);
     this.stateText = this.add.text(width / 2, 124, '', { color: '#bfdbfe', fontSize: '17px' }).setOrigin(0.5).setDepth(6);
     this.add.text(playerFighter.x, groundY + 18, 'PLAYER 1', { color: '#fff7ed', fontSize: '16px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(3);
-    this.add.text(opponentFighter.x, groundY + 18, 'COMPUTER', { color: '#fff7ed', fontSize: '16px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(3);
-    this.add.text(width / 2, height - 49, 'A / D MOVE   W JUMP   S CROUCH   L BLOCK   H HITBOXES', { color: '#fff', fontSize: '17px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(4);
-    this.add.text(width / 2, height - 22, 'J LIGHT PUNCH   K HEAVY PUNCH   U LIGHT KICK   I HEAVY KICK   O SPECIAL   ENTER START / REMATCH   ESC READY', { color: '#fff', fontSize: '15px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(4);
+    this.opponentLabel = this.add.text(opponentFighter.x, groundY + 18, 'COMPUTER', { color: '#fff7ed', fontSize: '16px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(3);
+    this.controlsText = this.add.text(width / 2, height - 49, '', { color: '#fff', fontSize: '14px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4, align: 'center' }).setOrigin(0.5).setDepth(4);
 
     this.hitboxGraphics = this.add.graphics().setDepth(10);
     this.overlay = this.add.rectangle(width / 2, height * 0.51, 690, 210, 0x0b1120, 0.88).setDepth(20);
     this.overlayText = this.add.text(width / 2, height * 0.51, '', { color: '#fff7ed', fontSize: '38px', fontStyle: 'bold', align: 'center', lineSpacing: 14 }).setOrigin(0.5).setDepth(21);
     this.controller = new PlayerController(this);
+    this.playerTwoController = new PlayerController(this, PLAYER_2_MAPPING, false);
 
     const api: GameApi = {
-      getState: () => ({ player: this.snapshot(this.player), opponent: this.snapshot(this.opponent), hits: [...this.lastHits], matchState: this.match.state, timeRemainingSeconds: this.match.timeRemainingSeconds, countdownRemainingSeconds: this.match.countdownRemainingSeconds, aiState: this.ai.state }),
+      getState: () => ({ player: this.snapshot(this.player), opponent: this.snapshot(this.opponent), hits: [...this.lastHits], matchState: this.match.state, timeRemainingSeconds: this.match.timeRemainingSeconds, countdownRemainingSeconds: this.match.countdownRemainingSeconds, aiState: this.ai.state, mode: this.mode }),
       positionOpponent: (x) => {
         this.opponent.fighter.setPosition(x);
         this.player.fighter.faceToward(x);
@@ -128,8 +132,10 @@ export class FightingScene extends Phaser.Scene {
 
   public override update(_time: number, delta: number): void {
     const input = this.controller.read();
+    const playerTwoInput = this.playerTwoController.read();
     if (input.toggleHitboxes) this.showHitboxes = !this.showHitboxes;
     const dt = delta / 1000;
+    if (this.match.state === 'READY' && input.selectedMode) this.setMode(input.selectedMode);
     if (input.escapePressed) {
       this.resetMatch();
       this.updatePresentation();
@@ -153,9 +159,17 @@ export class FightingScene extends Phaser.Scene {
     this.player.setBlocking(input.blockHeld);
     if (input.attackPressed) this.player.startAttack(input.attackPressed);
     this.player.fighter.faceToward(this.opponent.fighter.x);
-    const aiInput = this.aiEnabled ? this.ai.update(this.player, true, dt) : STILL;
+    let opponentInput: MovementInput = STILL;
+    if (this.mode === 'LOCAL_TWO_PLAYER') {
+      this.opponent.setBlocking(playerTwoInput.blockHeld);
+      if (playerTwoInput.attackPressed) this.opponent.startAttack(playerTwoInput.attackPressed);
+      this.opponent.fighter.faceToward(this.player.fighter.x);
+      opponentInput = playerTwoInput;
+    } else if (this.aiEnabled) {
+      opponentInput = this.ai.update(this.player, true, dt);
+    }
     this.player.fighter.update(input, dt);
-    this.opponent.fighter.update(aiInput, dt);
+    this.opponent.fighter.update(opponentInput, dt);
     this.enforceSeparation();
 
     const frameHits = this.combatEngine.updatePair(this.player, this.opponent, dt);
@@ -184,13 +198,24 @@ export class FightingScene extends Phaser.Scene {
     this.showHitboxes = false;
   }
 
+  private setMode(mode: GameMode): void {
+    if (this.match.state !== 'READY' || this.mode === mode) return;
+    this.mode = mode;
+    this.ai.reset();
+    this.opponent.setBlocking(false);
+  }
+
   private updatePresentation(): void {
     this.syncSprite(this.playerSprite, this.player, 'spoontail');
     this.syncSprite(this.opponentSprite, this.opponent, 'kettleronin');
     this.drawHealthBars();
     this.drawHitboxes();
     this.timerText.setText(String(Math.ceil(this.match.timeRemainingSeconds)));
-    this.stateText.setText(`MATCH ${this.match.state}  •  AI ${this.ai.state}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`);
+    this.stateText.setText(`MATCH ${this.match.state}  •  ${this.mode === 'SINGLE_PLAYER' ? `AI ${this.ai.state}` : 'LOCAL TWO PLAYER'}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`);
+    this.opponentLabel.setText(this.mode === 'SINGLE_PLAYER' ? 'COMPUTER' : 'PLAYER 2');
+    this.controlsText.setText(this.mode === 'SINGLE_PLAYER'
+      ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK  H HITBOXES\nREADY: 1 SINGLE PLAYER  •  2 LOCAL TWO PLAYER  •  ENTER START   |   ESC RESET'
+      : 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  ←/→ MOVE  ↑ JUMP  ↓ CROUCH  NUM 1/2 PUNCH  NUM 4/5 KICK  NUM 6 SPECIAL  RSHIFT BLOCK  •  H HITBOXES');
     this.updateOverlay();
     const canvas = this.game.canvas;
     canvas.dataset.matchState = this.match.state;
@@ -204,9 +229,11 @@ export class FightingScene extends Phaser.Scene {
     canvas.dataset.playerHealth = String(this.player.health);
     canvas.dataset.playerHealthRatio = String(this.player.health / 100);
     canvas.dataset.opponentState = this.opponent.state;
+    canvas.dataset.opponentGrounded = String(this.opponent.fighter.grounded);
     canvas.dataset.opponentHealth = String(this.opponent.health);
     canvas.dataset.opponentHealthRatio = String(this.opponent.health / 100);
     canvas.dataset.aiState = this.ai.state;
+    canvas.dataset.gameMode = this.mode;
     canvas.dataset.playerAttack = this.player.currentAttack ?? '';
     canvas.dataset.playerAttackPhase = this.player.attackPhase ?? '';
     canvas.dataset.playerAnimation = this.playerSprite?.anims.currentAnim?.key ?? 'none';
@@ -230,10 +257,10 @@ export class FightingScene extends Phaser.Scene {
     this.overlay.setVisible(visible).setPosition(width / 2, height * 0.51);
     this.overlayText.setVisible(visible).setPosition(width / 2, height * 0.51);
     let message: string;
-    if (this.match.state === 'READY') message = 'READY?\nPRESS ENTER TO START';
+    if (this.match.state === 'READY') message = `READY?\n${this.mode === 'SINGLE_PLAYER' ? '▶ 1  SINGLE PLAYER' : '   1  SINGLE PLAYER'}\n${this.mode === 'LOCAL_TWO_PLAYER' ? '▶ 2  LOCAL TWO PLAYER' : '   2  LOCAL TWO PLAYER'}\nPRESS ENTER TO START`;
     else if (this.match.state === 'COUNTDOWN') message = String(Math.max(1, Math.ceil(this.match.countdownRemainingSeconds)));
-    else if (this.match.state === 'PLAYER_WON') message = 'SPOONTAIL WINS\nENTER REMATCH  •  ESC READY';
-    else if (this.match.state === 'OPPONENT_WON') message = 'KETTLERONIN WINS\nENTER REMATCH  •  ESC READY';
+    else if (this.match.state === 'PLAYER_WON') message = `${this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 1' : 'SPOONTAIL'} WINS\nENTER REMATCH  •  ESC READY`;
+    else if (this.match.state === 'OPPONENT_WON') message = `${this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2' : 'KETTLERONIN'} WINS\nENTER REMATCH  •  ESC READY`;
     else if (this.match.state === 'DRAW') message = 'DRAW\nENTER REMATCH  •  ESC READY';
     else message = '';
     this.overlayText.setText(message);
