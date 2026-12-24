@@ -1,5 +1,6 @@
 export type FacingDirection = 'left' | 'right';
 export type MovementState = 'idle' | 'walking' | 'jumping' | 'crouching';
+export type FighterState = MovementState | 'blocking' | 'attack-startup' | 'attack-active' | 'attack-recovery' | 'hit-reaction';
 
 export interface MovementConfig {
   moveSpeed: number;
@@ -23,7 +24,7 @@ export interface FighterSnapshot {
   height: number;
   velocityY: number;
   grounded: boolean;
-  state: MovementState;
+  state: FighterState;
   facing: FacingDirection;
 }
 
@@ -39,7 +40,7 @@ export const DEFAULT_MOVEMENT_CONFIG: Readonly<MovementConfig> = {
 export class FighterModel {
   public velocityY = 0;
   public grounded = true;
-  public state: MovementState = 'idle';
+  public state: FighterState = 'idle';
   public facing: FacingDirection = 'right';
   public x: number;
   public y: number;
@@ -62,6 +63,7 @@ export class FighterModel {
 
   public update(input: MovementInput, deltaSeconds: number): void {
     const dt = Math.max(0, Math.min(deltaSeconds, 0.05));
+    if (this.state === 'blocking' || this.state === 'attack-startup' || this.state === 'attack-active' || this.state === 'attack-recovery' || this.state === 'hit-reaction') return;
     if (this.grounded && input.jumpPressed && !input.crouchHeld) {
       this.grounded = false;
       this.velocityY = this.config.jumpVelocity;
@@ -96,6 +98,17 @@ export class FighterModel {
 
   public snapshot(): FighterSnapshot {
     return { x: this.x, y: this.y, width: this.width, height: this.height, velocityY: this.velocityY, grounded: this.grounded, state: this.state, facing: this.facing };
+  }
+
+  public setPosition(x: number, y = this.config.groundY): void {
+    this.x = this.clampX(x);
+    this.y = Math.min(this.config.groundY, y);
+    this.grounded = this.y >= this.config.groundY;
+    if (this.grounded) this.velocityY = 0;
+  }
+
+  public clampHorizontal(value: number): number {
+    return this.clampX(value);
   }
 
   private clampX(value: number): number {

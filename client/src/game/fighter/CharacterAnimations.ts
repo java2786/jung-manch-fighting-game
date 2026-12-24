@@ -1,11 +1,14 @@
 import type Phaser from 'phaser';
-import type { MovementState } from './FighterModel';
+import type { FighterState } from './FighterModel';
 
 type AnimationFrame = { frame: number; file: string };
 type AnimationDefinition = { id: string; frameRate: number; loop: boolean; frames: AnimationFrame[] };
 type CharacterMetadata = { character: string; animations: AnimationDefinition[] };
 
-const MOVEMENT_ANIMATIONS: readonly MovementState[] = ['idle', 'walking', 'jumping', 'crouching'];
+const ANIMATION_BY_STATE: Partial<Record<FighterState, string>> = {
+  idle: 'idle', walking: 'walk', jumping: 'jump', crouching: 'crouch', blocking: 'block',
+  'attack-startup': 'light-punch', 'attack-active': 'light-punch', 'attack-recovery': 'light-punch', 'hit-reaction': 'hit'
+};
 
 export function loadCharacterMetadata(scene: Phaser.Scene, characterId: string): CharacterMetadata | null {
   const value = scene.cache.json.get(`animations-${characterId}`) as CharacterMetadata | undefined;
@@ -14,11 +17,11 @@ export function loadCharacterMetadata(scene: Phaser.Scene, characterId: string):
 
 export function registerCharacterAnimations(scene: Phaser.Scene, characterId: string, metadata: CharacterMetadata | null): void {
   if (!metadata) return;
-  for (const id of MOVEMENT_ANIMATIONS) {
-    const sourceId = id === 'walking' ? 'walk' : id === 'jumping' ? 'jump' : id === 'crouching' ? 'crouch' : 'idle';
+  const sourceIds = ['idle', 'walk', 'jump', 'crouch', 'block', 'light-punch', 'heavy-punch', 'light-kick', 'heavy-kick', 'special', 'hit'];
+  for (const sourceId of sourceIds) {
     const definition = metadata.animations.find((animation) => animation.id === sourceId);
     if (!definition || definition.frames.length === 0) continue;
-    const key = animationKey(characterId, id);
+    const key = `${characterId}-${sourceId}`;
     if (scene.anims.exists(key)) continue;
     scene.anims.create({
       key,
@@ -29,12 +32,13 @@ export function registerCharacterAnimations(scene: Phaser.Scene, characterId: st
   }
 }
 
-export function animationKey(characterId: string, state: MovementState): string {
-  return `${characterId}-${state}`;
+export function animationKey(characterId: string, state: FighterState, attackId?: string): string {
+  const sourceAnimation = attackId ?? ANIMATION_BY_STATE[state] ?? 'idle';
+  return `${characterId}-${sourceAnimation}`;
 }
 
-export function playMovementAnimation(sprite: Phaser.GameObjects.Sprite, characterId: string, state: MovementState): void {
-  const key = animationKey(characterId, state);
+export function playFighterAnimation(sprite: Phaser.GameObjects.Sprite, characterId: string, state: FighterState, attackId?: string): void {
+  const key = animationKey(characterId, state, attackId);
   if (sprite.anims.currentAnim?.key !== key && sprite.scene.anims.exists(key)) sprite.play(key);
 }
 

@@ -50,12 +50,14 @@ npm run assets:preview
 
 The production client build is emitted to `client/dist`; the server build is emitted to `server/dist`.
 
-## Stage 3 movement environment
+## Stage 4 combat practice
 
-Run `npm run dev:client` and open <http://127.0.0.1:5173>. The dojo environment shows SpoonTail as Player 1 and KettleRonin as a stationary training opponent.
+Run `npm run dev:client` and open <http://127.0.0.1:5173>. The dojo environment shows SpoonTail as Player 1 and KettleRonin as a stationary training target. A deterministic development interface in the browser test harness can reposition the target, make it block, or start a target attack; there is no opponent AI or second keyboard player.
 
 - `A` / `D` — move left and right
-- `W` — jump
-- `S` — crouch while held
+- `W` — jump; `S` — crouch while held
+- `J` — light punch; `K` — heavy punch
+- `U` — light kick; `I` — heavy kick; `O` — special
+- `L` — block; `H` — toggle hitbox visualization
 
-The development HUD shows SpoonTail's movement state, facing, and grounded/airborne status. Stage 3 does not include attacks, AI, Player 2 controls, or multiplayer. See [docs/stage-3.md](docs/stage-3.md) for architecture, validation, and limitations.
+The HUD shows health and current fighter states. See [docs/stage-4.md](docs/stage-4.md) for attack values, combat rules, validation, and limitations. Movement architecture is documented in [docs/stage-3.md](docs/stage-3.md).
