@@ -50,6 +50,7 @@ export class FightingScene extends Phaser.Scene {
   private stateText!: Phaser.GameObjects.Text;
   private aiEnabled = true;
   private mode: GameMode = 'SINGLE_PLAYER';
+  private onlineLobbyOpen = false;
   private enforceSeparationEnabled = true;
   private showHitboxes = false;
   private lastHits: HitEvent[] = [];
@@ -101,10 +102,12 @@ export class FightingScene extends Phaser.Scene {
     this.controlsText = this.add.text(width / 2, height - 49, '', { color: '#fff', fontSize: '14px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4, align: 'center' }).setOrigin(0.5).setDepth(4);
 
     this.hitboxGraphics = this.add.graphics().setDepth(10);
-    this.overlay = this.add.rectangle(width / 2, height * 0.51, 690, 210, 0x0b1120, 0.88).setDepth(20);
+    this.overlay = this.add.rectangle(width / 2, height * 0.51, 690, 270, 0x0b1120, 0.88).setDepth(20);
     this.overlayText = this.add.text(width / 2, height * 0.51, '', { color: '#fff7ed', fontSize: '38px', fontStyle: 'bold', align: 'center', lineSpacing: 14 }).setOrigin(0.5).setDepth(21);
     this.controller = new PlayerController(this);
     this.playerTwoController = new PlayerController(this, PLAYER_2_MAPPING, false);
+    this.game.events.on('online-lobby:closed', this.handleOnlineLobbyClosed, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off('online-lobby:closed', this.handleOnlineLobbyClosed, this));
 
     const api: GameApi = {
       getState: () => ({ player: this.snapshot(this.player), opponent: this.snapshot(this.opponent), hits: [...this.lastHits], matchState: this.match.state, timeRemainingSeconds: this.match.timeRemainingSeconds, countdownRemainingSeconds: this.match.countdownRemainingSeconds, aiState: this.ai.state, mode: this.mode }),
@@ -134,8 +137,17 @@ export class FightingScene extends Phaser.Scene {
     const input = this.controller.read();
     const playerTwoInput = this.playerTwoController.read();
     if (input.toggleHitboxes) this.showHitboxes = !this.showHitboxes;
+    if (this.onlineLobbyOpen) return;
     const dt = delta / 1000;
-    if (this.match.state === 'READY' && input.selectedMode) this.setMode(input.selectedMode);
+    if (this.match.state === 'READY' && input.selectedMode) {
+      this.setMode(input.selectedMode);
+      if (input.selectedMode === 'ONLINE_TWO_PLAYER') {
+        this.onlineLobbyOpen = true;
+        this.game.events.emit('online-lobby:opened');
+        this.updatePresentation();
+        return;
+      }
+    }
     if (input.escapePressed) {
       this.resetMatch();
       this.updatePresentation();
@@ -143,7 +155,7 @@ export class FightingScene extends Phaser.Scene {
     }
     if (input.startMatchPressed) {
       if (RESULT_STATES.includes(this.match.state)) this.resetMatch();
-      if (this.match.state === 'READY') this.match.start();
+      if (this.match.state === 'READY' && this.mode !== 'ONLINE_TWO_PLAYER') this.match.start();
     }
 
     if (this.match.state === 'COUNTDOWN') {
@@ -205,6 +217,12 @@ export class FightingScene extends Phaser.Scene {
     this.opponent.setBlocking(false);
   }
 
+  private handleOnlineLobbyClosed(): void {
+    this.onlineLobbyOpen = false;
+    if (this.match.state === 'READY') this.setMode('SINGLE_PLAYER');
+    this.updatePresentation();
+  }
+
   private updatePresentation(): void {
     this.syncSprite(this.playerSprite, this.player, 'spoontail');
     this.syncSprite(this.opponentSprite, this.opponent, 'kettleronin');
@@ -212,10 +230,12 @@ export class FightingScene extends Phaser.Scene {
     this.drawHitboxes();
     this.timerText.setText(String(Math.ceil(this.match.timeRemainingSeconds)));
     this.stateText.setText(`MATCH ${this.match.state}  •  ${this.mode === 'SINGLE_PLAYER' ? `AI ${this.ai.state}` : 'LOCAL TWO PLAYER'}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`);
-    this.opponentLabel.setText(this.mode === 'SINGLE_PLAYER' ? 'COMPUTER' : 'PLAYER 2');
+    this.opponentLabel.setText(this.mode === 'SINGLE_PLAYER' ? 'COMPUTER' : this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2' : 'REMOTE PLAYER');
     this.controlsText.setText(this.mode === 'SINGLE_PLAYER'
-      ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK  H HITBOXES\nREADY: 1 SINGLE PLAYER  •  2 LOCAL TWO PLAYER  •  ENTER START   |   ESC RESET'
-      : 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  ←/→ MOVE  ↑ JUMP  ↓ CROUCH  NUM 1/2 PUNCH  NUM 4/5 KICK  NUM 6 SPECIAL  RSHIFT BLOCK  •  H HITBOXES');
+      ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK  H HITBOXES\nREADY: 1 SINGLE PLAYER  •  2 LOCAL TWO PLAYER  •  3 ONLINE  •  ENTER START'
+      : this.mode === 'LOCAL_TWO_PLAYER'
+        ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  ←/→ MOVE  ↑ JUMP  ↓ CROUCH  NUM 1/2 PUNCH  NUM 4/5 KICK  NUM 6 SPECIAL  RSHIFT BLOCK  •  H HITBOXES'
+        : 'ONLINE TWO PLAYER  •  CREATE OR JOIN A PRIVATE ROOM IN THE LOBBY');
     this.updateOverlay();
     const canvas = this.game.canvas;
     canvas.dataset.matchState = this.match.state;
@@ -257,7 +277,7 @@ export class FightingScene extends Phaser.Scene {
     this.overlay.setVisible(visible).setPosition(width / 2, height * 0.51);
     this.overlayText.setVisible(visible).setPosition(width / 2, height * 0.51);
     let message: string;
-    if (this.match.state === 'READY') message = `READY?\n${this.mode === 'SINGLE_PLAYER' ? '▶ 1  SINGLE PLAYER' : '   1  SINGLE PLAYER'}\n${this.mode === 'LOCAL_TWO_PLAYER' ? '▶ 2  LOCAL TWO PLAYER' : '   2  LOCAL TWO PLAYER'}\nPRESS ENTER TO START`;
+    if (this.match.state === 'READY') message = `READY?\n${this.mode === 'SINGLE_PLAYER' ? '▶ 1  SINGLE PLAYER' : '   1  SINGLE PLAYER'}\n${this.mode === 'LOCAL_TWO_PLAYER' ? '▶ 2  LOCAL TWO PLAYER' : '   2  LOCAL TWO PLAYER'}\n${this.mode === 'ONLINE_TWO_PLAYER' ? '▶ 3  ONLINE TWO PLAYER' : '   3  ONLINE TWO PLAYER'}\n${this.mode === 'ONLINE_TWO_PLAYER' ? 'CREATE OR JOIN IN LOBBY' : 'PRESS ENTER TO START'}`;
     else if (this.match.state === 'COUNTDOWN') message = String(Math.max(1, Math.ceil(this.match.countdownRemainingSeconds)));
     else if (this.match.state === 'PLAYER_WON') message = `${this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 1' : 'SPOONTAIL'} WINS\nENTER REMATCH  •  ESC READY`;
     else if (this.match.state === 'OPPONENT_WON') message = `${this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2' : 'KETTLERONIN'} WINS\nENTER REMATCH  •  ESC READY`;

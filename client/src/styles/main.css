@@ -2,3 +2,25 @@
 html, body, #game-root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body { min-width: 320px; min-height: 240px; background: #111827; }
 canvas { display: block; }
+#online-lobby-root:not([hidden]) { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgb(5 10 20 / 82%); }
+#online-lobby-root[hidden] { display: none; }
+.online-lobby-card { width: min(100%, 520px); box-sizing: border-box; padding: 30px; border: 1px solid #64748b; border-radius: 14px; color: #f8fafc; background: linear-gradient(145deg, #172033, #101827); box-shadow: 0 24px 70px rgb(0 0 0 / 45%); }
+.online-lobby-card header { margin-bottom: 22px; }
+.online-lobby-card h1 { margin: 5px 0 8px; font-size: clamp(25px, 4vw, 34px); }
+.online-lobby-card header p:last-child { margin: 0; color: #cbd5e1; }
+.lobby-kicker, .lobby-code-label { margin: 0; color: #fbbf24; font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+.lobby-connection, .lobby-status { color: #93c5fd; font-weight: 700; }
+.lobby-entry { display: grid; gap: 11px; margin: 22px 0; }
+.lobby-entry label { margin-top: 10px; font-size: 14px; font-weight: 700; }
+.lobby-join-row, .lobby-actions { display: flex; gap: 10px; }
+.lobby-join-row input { min-width: 0; flex: 1; box-sizing: border-box; padding: 12px; border: 1px solid #64748b; border-radius: 7px; color: #fff; background: #0b1120; font-size: 18px; letter-spacing: .12em; }
+.online-lobby-card button { padding: 12px 16px; border: 0; border-radius: 7px; color: #111827; background: #fbbf24; font-size: 15px; font-weight: 700; cursor: pointer; }
+.online-lobby-card button:disabled { opacity: .55; cursor: not-allowed; }
+.online-lobby-card .lobby-secondary, .online-lobby-card .lobby-back { color: #e2e8f0; background: #334155; }
+.online-lobby-card .lobby-back { margin-top: 22px; }
+.lobby-error { padding: 11px 12px; border: 1px solid #f87171; border-radius: 7px; color: #fecaca; background: rgb(127 29 29 / 45%); }
+.lobby-code { display: block; margin: 7px 0 16px; color: #fbbf24; font-size: clamp(32px, 8vw, 48px); letter-spacing: .17em; }
+.lobby-players { margin: 18px 0; padding: 4px 16px; border-left: 3px solid #fbbf24; background: rgb(15 23 42 / 65%); }
+.lobby-match-ready { padding: 11px; border-radius: 7px; color: #bbf7d0; background: rgb(22 101 52 / 45%); }
+.lobby-actions { margin-top: 20px; }
+@media (max-width: 480px) { .online-lobby-card { padding: 22px 18px; } .lobby-join-row, .lobby-actions { flex-direction: column; } }

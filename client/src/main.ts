@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FightingScene } from './game/scenes/FightingScene';
+import { OnlineLobbyView } from './game/network/OnlineLobbyView';
 import './styles/main.css';
 
 const game = new Phaser.Game({
@@ -17,4 +18,13 @@ const game = new Phaser.Game({
   scene: [FightingScene]
 });
 
-window.addEventListener('beforeunload', () => game.destroy(true));
+const lobbyRoot = document.createElement('div');
+lobbyRoot.id = 'online-lobby-root';
+document.body.append(lobbyRoot);
+const onlineLobby = new OnlineLobbyView(lobbyRoot, () => game.events.emit('online-lobby:closed'));
+game.events.on('online-lobby:opened', () => onlineLobby.show());
+
+window.addEventListener('beforeunload', () => {
+  void onlineLobby.dispose();
+  game.destroy(true);
+});

@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@colyseus/core": "^0.16.20",
+    "@colyseus/ws-transport": "^0.16.5",
     "@jung-manch/shared": "0.1.0"
   },
   "devDependencies": {
+    "colyseus.js": "^0.16.22",
     "tsx": "^4.19.2"
   }
 }

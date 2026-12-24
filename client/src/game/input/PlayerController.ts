@@ -5,7 +5,7 @@ import { PLAYER_1_MAPPING } from './ControllerMappings';
 export { PLAYER_1_MAPPING, PLAYER_2_MAPPING } from './ControllerMappings';
 import type { ControllerMapping } from './ControllerMappings';
 
-export type GameMode = 'SINGLE_PLAYER' | 'LOCAL_TWO_PLAYER';
+export type GameMode = 'SINGLE_PLAYER' | 'LOCAL_TWO_PLAYER' | 'ONLINE_TWO_PLAYER';
 export interface PlayerInput extends MovementInput {
   attackPressed: AttackId | null;
   blockHeld: boolean;
@@ -96,6 +96,7 @@ export class PlayerController {
     if (event.code === 'Escape') this.pendingEscape = true;
     if (event.code === 'Digit1') this.pendingMode = 'SINGLE_PLAYER';
     if (event.code === 'Digit2') this.pendingMode = 'LOCAL_TWO_PLAYER';
+    if (event.code === 'Digit3') this.pendingMode = 'ONLINE_TWO_PLAYER';
   }
 
   private handleHitboxToggle(): void { this.queueHitboxToggle(); }

@@ -12,5 +12,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@colyseus/schema": "^3.0.76"
   }
 }
