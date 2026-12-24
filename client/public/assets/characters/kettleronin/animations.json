@@ -1,0 +1,915 @@
+{
+  "character": "kettleronin",
+  "sourceFile": "art-source/package/KettleRonin_Atlas_PREVIEW_ONLY.png",
+  "frameWidth": 192,
+  "frameHeight": 160,
+  "animations": [
+    {
+      "id": "idle",
+      "frameRate": 6,
+      "loop": true,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/idle-00.png",
+          "sourceRegion": {
+            "left": 38,
+            "top": 4,
+            "width": 103,
+            "height": 93
+          },
+          "alignment": {
+            "x": 44,
+            "y": 67,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/idle-01.png",
+          "sourceRegion": {
+            "left": 177,
+            "top": 4,
+            "width": 102,
+            "height": 93
+          },
+          "alignment": {
+            "x": 45,
+            "y": 67,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/idle-02.png",
+          "sourceRegion": {
+            "left": 317,
+            "top": 4,
+            "width": 105,
+            "height": 93
+          },
+          "alignment": {
+            "x": 43,
+            "y": 67,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/idle-03.png",
+          "sourceRegion": {
+            "left": 457,
+            "top": 4,
+            "width": 106,
+            "height": 93
+          },
+          "alignment": {
+            "x": 43,
+            "y": 67,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "frameRate": 10,
+      "loop": true,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/walk-00.png",
+          "sourceRegion": {
+            "left": 41,
+            "top": 97,
+            "width": 93,
+            "height": 79
+          },
+          "alignment": {
+            "x": 49,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/walk-01.png",
+          "sourceRegion": {
+            "left": 168,
+            "top": 97,
+            "width": 96,
+            "height": 79
+          },
+          "alignment": {
+            "x": 48,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/walk-02.png",
+          "sourceRegion": {
+            "left": 299,
+            "top": 97,
+            "width": 97,
+            "height": 79
+          },
+          "alignment": {
+            "x": 47,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/walk-03.png",
+          "sourceRegion": {
+            "left": 421,
+            "top": 97,
+            "width": 93,
+            "height": 79
+          },
+          "alignment": {
+            "x": 49,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 4,
+          "file": "frames/walk-04.png",
+          "sourceRegion": {
+            "left": 543,
+            "top": 97,
+            "width": 93,
+            "height": 79
+          },
+          "alignment": {
+            "x": 49,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 5,
+          "file": "frames/walk-05.png",
+          "sourceRegion": {
+            "left": 663,
+            "top": 97,
+            "width": 97,
+            "height": 79
+          },
+          "alignment": {
+            "x": 47,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "jump",
+      "frameRate": 8,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/jump-00.png",
+          "sourceRegion": {
+            "left": 29,
+            "top": 176,
+            "width": 95,
+            "height": 77
+          },
+          "alignment": {
+            "x": 48,
+            "y": 83,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/jump-01.png",
+          "sourceRegion": {
+            "left": 159,
+            "top": 176,
+            "width": 94,
+            "height": 77
+          },
+          "alignment": {
+            "x": 49,
+            "y": 83,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/jump-02.png",
+          "sourceRegion": {
+            "left": 278,
+            "top": 176,
+            "width": 99,
+            "height": 77
+          },
+          "alignment": {
+            "x": 46,
+            "y": 83,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/jump-03.png",
+          "sourceRegion": {
+            "left": 405,
+            "top": 176,
+            "width": 101,
+            "height": 77
+          },
+          "alignment": {
+            "x": 45,
+            "y": 83,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "crouch",
+      "frameRate": 6,
+      "loop": true,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/crouch-00.png",
+          "sourceRegion": {
+            "left": 35,
+            "top": 273,
+            "width": 92,
+            "height": 64
+          },
+          "alignment": {
+            "x": 50,
+            "y": 96,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/crouch-01.png",
+          "sourceRegion": {
+            "left": 163,
+            "top": 273,
+            "width": 89,
+            "height": 64
+          },
+          "alignment": {
+            "x": 51,
+            "y": 96,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "frameRate": 8,
+      "loop": true,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/block-00.png",
+          "sourceRegion": {
+            "left": 38,
+            "top": 337,
+            "width": 96,
+            "height": 73
+          },
+          "alignment": {
+            "x": 48,
+            "y": 87,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/block-01.png",
+          "sourceRegion": {
+            "left": 167,
+            "top": 337,
+            "width": 89,
+            "height": 73
+          },
+          "alignment": {
+            "x": 51,
+            "y": 87,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/block-02.png",
+          "sourceRegion": {
+            "left": 296,
+            "top": 337,
+            "width": 92,
+            "height": 73
+          },
+          "alignment": {
+            "x": 50,
+            "y": 87,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "light-punch",
+      "frameRate": 12,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/light-punch-00.png",
+          "sourceRegion": {
+            "left": 38,
+            "top": 410,
+            "width": 87,
+            "height": 70
+          },
+          "alignment": {
+            "x": 52,
+            "y": 90,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/light-punch-01.png",
+          "sourceRegion": {
+            "left": 164,
+            "top": 410,
+            "width": 94,
+            "height": 70
+          },
+          "alignment": {
+            "x": 49,
+            "y": 90,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/light-punch-02.png",
+          "sourceRegion": {
+            "left": 293,
+            "top": 410,
+            "width": 101,
+            "height": 70
+          },
+          "alignment": {
+            "x": 45,
+            "y": 90,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "heavy-punch",
+      "frameRate": 12,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/heavy-punch-00.png",
+          "sourceRegion": {
+            "left": 37,
+            "top": 480,
+            "width": 94,
+            "height": 72
+          },
+          "alignment": {
+            "x": 49,
+            "y": 88,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/heavy-punch-01.png",
+          "sourceRegion": {
+            "left": 160,
+            "top": 480,
+            "width": 96,
+            "height": 72
+          },
+          "alignment": {
+            "x": 48,
+            "y": 88,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/heavy-punch-02.png",
+          "sourceRegion": {
+            "left": 286,
+            "top": 480,
+            "width": 107,
+            "height": 72
+          },
+          "alignment": {
+            "x": 42,
+            "y": 88,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/heavy-punch-03.png",
+          "sourceRegion": {
+            "left": 411,
+            "top": 480,
+            "width": 109,
+            "height": 72
+          },
+          "alignment": {
+            "x": 41,
+            "y": 88,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "light-kick",
+      "frameRate": 12,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/light-kick-00.png",
+          "sourceRegion": {
+            "left": 32,
+            "top": 552,
+            "width": 92,
+            "height": 75
+          },
+          "alignment": {
+            "x": 50,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/light-kick-01.png",
+          "sourceRegion": {
+            "left": 161,
+            "top": 552,
+            "width": 89,
+            "height": 75
+          },
+          "alignment": {
+            "x": 51,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/light-kick-02.png",
+          "sourceRegion": {
+            "left": 286,
+            "top": 552,
+            "width": 90,
+            "height": 75
+          },
+          "alignment": {
+            "x": 51,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "heavy-kick",
+      "frameRate": 12,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/heavy-kick-00.png",
+          "sourceRegion": {
+            "left": 37,
+            "top": 627,
+            "width": 91,
+            "height": 75
+          },
+          "alignment": {
+            "x": 50,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/heavy-kick-01.png",
+          "sourceRegion": {
+            "left": 165,
+            "top": 627,
+            "width": 107,
+            "height": 75
+          },
+          "alignment": {
+            "x": 42,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/heavy-kick-02.png",
+          "sourceRegion": {
+            "left": 285,
+            "top": 627,
+            "width": 117,
+            "height": 75
+          },
+          "alignment": {
+            "x": 37,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/heavy-kick-03.png",
+          "sourceRegion": {
+            "left": 423,
+            "top": 627,
+            "width": 95,
+            "height": 75
+          },
+          "alignment": {
+            "x": 48,
+            "y": 85,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "hit",
+      "frameRate": 10,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/hit-00.png",
+          "sourceRegion": {
+            "left": 35,
+            "top": 702,
+            "width": 99,
+            "height": 68
+          },
+          "alignment": {
+            "x": 46,
+            "y": 92,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/hit-01.png",
+          "sourceRegion": {
+            "left": 151,
+            "top": 702,
+            "width": 99,
+            "height": 68
+          },
+          "alignment": {
+            "x": 46,
+            "y": 92,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/hit-02.png",
+          "sourceRegion": {
+            "left": 283,
+            "top": 702,
+            "width": 97,
+            "height": 68
+          },
+          "alignment": {
+            "x": 47,
+            "y": 92,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "special",
+      "frameRate": 10,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/special-00.png",
+          "sourceRegion": {
+            "left": 39,
+            "top": 770,
+            "width": 91,
+            "height": 74
+          },
+          "alignment": {
+            "x": 50,
+            "y": 86,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/special-01.png",
+          "sourceRegion": {
+            "left": 164,
+            "top": 770,
+            "width": 99,
+            "height": 74
+          },
+          "alignment": {
+            "x": 46,
+            "y": 86,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/special-02.png",
+          "sourceRegion": {
+            "left": 287,
+            "top": 770,
+            "width": 110,
+            "height": 74
+          },
+          "alignment": {
+            "x": 41,
+            "y": 86,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/special-03.png",
+          "sourceRegion": {
+            "left": 415,
+            "top": 770,
+            "width": 110,
+            "height": 74
+          },
+          "alignment": {
+            "x": 41,
+            "y": 86,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "victory",
+      "frameRate": 6,
+      "loop": true,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/victory-00.png",
+          "sourceRegion": {
+            "left": 29,
+            "top": 844,
+            "width": 95,
+            "height": 79
+          },
+          "alignment": {
+            "x": 48,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/victory-01.png",
+          "sourceRegion": {
+            "left": 159,
+            "top": 844,
+            "width": 98,
+            "height": 79
+          },
+          "alignment": {
+            "x": 47,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/victory-02.png",
+          "sourceRegion": {
+            "left": 285,
+            "top": 844,
+            "width": 95,
+            "height": 79
+          },
+          "alignment": {
+            "x": 48,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/victory-03.png",
+          "sourceRegion": {
+            "left": 413,
+            "top": 844,
+            "width": 96,
+            "height": 79
+          },
+          "alignment": {
+            "x": 48,
+            "y": 81,
+            "grounded": true
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    },
+    {
+      "id": "defeat",
+      "frameRate": 6,
+      "loop": false,
+      "frames": [
+        {
+          "frame": 0,
+          "file": "frames/defeat-00.png",
+          "sourceRegion": {
+            "left": 32,
+            "top": 923,
+            "width": 92,
+            "height": 85
+          },
+          "alignment": {
+            "x": 50,
+            "y": 75,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 1,
+          "file": "frames/defeat-01.png",
+          "sourceRegion": {
+            "left": 155,
+            "top": 925,
+            "width": 99,
+            "height": 83
+          },
+          "alignment": {
+            "x": 46,
+            "y": 77,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 2,
+          "file": "frames/defeat-02.png",
+          "sourceRegion": {
+            "left": 285,
+            "top": 932,
+            "width": 102,
+            "height": 76
+          },
+          "alignment": {
+            "x": 45,
+            "y": 84,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        },
+        {
+          "frame": 3,
+          "file": "frames/defeat-03.png",
+          "sourceRegion": {
+            "left": 403,
+            "top": 951,
+            "width": 112,
+            "height": 57
+          },
+          "alignment": {
+            "x": 40,
+            "y": 103,
+            "grounded": false
+          },
+          "manualExclusions": [],
+          "notes": "Extracted from occupied regions inside manually measured preview rows; background removed with alpha soft threshold."
+        }
+      ]
+    }
+  ]
+}

@@ -25,5 +25,7 @@ export class BootScene extends Phaser.Scene {
         fontSize: '28px'
       })
       .setOrigin(0.5);
+
+    this.time.delayedCall(900, () => this.scene.start('AssetPreviewScene'));
   }
 }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BootScene } from './game/scenes/BootScene';
+import { AssetPreviewScene } from './game/scenes/AssetPreviewScene';
 import './styles/main.css';
 
 const game = new Phaser.Game({
@@ -14,7 +15,7 @@ const game = new Phaser.Game({
     width: 1280,
     height: 720
   },
-  scene: [BootScene]
+  scene: [BootScene, AssetPreviewScene]
 });
 
 window.addEventListener('beforeunload', () => game.destroy(true));

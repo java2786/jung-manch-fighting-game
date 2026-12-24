@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "description": "Jung Manch browser fighting game foundation",
-  "workspaces": ["client", "server", "shared"],
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
   "engines": {
     "node": ">=20.19.0",
     "npm": ">=10.0.0"
@@ -19,12 +23,16 @@
     "build:client": "npm run build --workspace=@jung-manch/client",
     "build:server": "npm run build --workspace=@jung-manch/server",
     "build": "npm run build --workspace=@jung-manch/shared && npm run build:client && npm run build:server",
-    "preview": "npm run preview --workspace=@jung-manch/client"
+    "preview": "npm run preview --workspace=@jung-manch/client",
+    "assets:pilot": "node scripts/process-character-assets.mjs pilot",
+    "assets:process": "node scripts/process-character-assets.mjs all",
+    "assets:preview": "node scripts/create-asset-previews.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@types/node": "^22.10.2",
     "concurrently": "^9.1.2",
+    "sharp": "^0.35.6",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

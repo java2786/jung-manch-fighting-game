@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "sourceType": "preview-sheet-manual-regions",
+  "canvas": {
+    "width": 192,
+    "height": 160
+  },
+  "characters": [
+    {
+      "id": "spoontail",
+      "animations": [
+        {
+          "id": "idle",
+          "frameRate": 6,
+          "loop": true,
+          "frameCount": 4
+        },
+        {
+          "id": "walk",
+          "frameRate": 10,
+          "loop": true,
+          "frameCount": 6
+        },
+        {
+          "id": "jump",
+          "frameRate": 8,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "crouch",
+          "frameRate": 6,
+          "loop": true,
+          "frameCount": 2
+        },
+        {
+          "id": "block",
+          "frameRate": 8,
+          "loop": true,
+          "frameCount": 3
+        },
+        {
+          "id": "light-punch",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 3
+        },
+        {
+          "id": "heavy-punch",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "light-kick",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 3
+        },
+        {
+          "id": "heavy-kick",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "hit",
+          "frameRate": 10,
+          "loop": false,
+          "frameCount": 3
+        },
+        {
+          "id": "special",
+          "frameRate": 10,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "victory",
+          "frameRate": 6,
+          "loop": true,
+          "frameCount": 4
+        },
+        {
+          "id": "defeat",
+          "frameRate": 6,
+          "loop": false,
+          "frameCount": 4
+        }
+      ]
+    },
+    {
+      "id": "kettleronin",
+      "animations": [
+        {
+          "id": "idle",
+          "frameRate": 6,
+          "loop": true,
+          "frameCount": 4
+        },
+        {
+          "id": "walk",
+          "frameRate": 10,
+          "loop": true,
+          "frameCount": 6
+        },
+        {
+          "id": "jump",
+          "frameRate": 8,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "crouch",
+          "frameRate": 6,
+          "loop": true,
+          "frameCount": 2
+        },
+        {
+          "id": "block",
+          "frameRate": 8,
+          "loop": true,
+          "frameCount": 3
+        },
+        {
+          "id": "light-punch",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 3
+        },
+        {
+          "id": "heavy-punch",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "light-kick",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 3
+        },
+        {
+          "id": "heavy-kick",
+          "frameRate": 12,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "hit",
+          "frameRate": 10,
+          "loop": false,
+          "frameCount": 3
+        },
+        {
+          "id": "special",
+          "frameRate": 10,
+          "loop": false,
+          "frameCount": 4
+        },
+        {
+          "id": "victory",
+          "frameRate": 6,
+          "loop": true,
+          "frameCount": 4
+        },
+        {
+          "id": "defeat",
+          "frameRate": 6,
+          "loop": false,
+          "frameCount": 4
+        }
+      ]
+    }
+  ]
+}

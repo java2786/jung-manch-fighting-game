@@ -1,0 +1,264 @@
+{
+  "canvas": {
+    "width": 192,
+    "height": 160
+  },
+  "threshold": {
+    "transparentAtOrBelow": 112,
+    "featherUntil": 184
+  },
+  "frames": [
+    {
+      "character": "spoontail",
+      "animation": "idle",
+      "frameWidth": 192,
+      "frameHeight": 160,
+      "frames": [
+        {
+          "frame": 0,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 35,
+            "top": 4,
+            "width": 91,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/spoontail/idle/spoontail-idle-00.png"
+        },
+        {
+          "frame": 1,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 173,
+            "top": 4,
+            "width": 90,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/spoontail/idle/spoontail-idle-01.png"
+        },
+        {
+          "frame": 2,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 312,
+            "top": 4,
+            "width": 95,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/spoontail/idle/spoontail-idle-02.png"
+        },
+        {
+          "frame": 3,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 455,
+            "top": 4,
+            "width": 102,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/spoontail/idle/spoontail-idle-03.png"
+        }
+      ]
+    },
+    {
+      "character": "spoontail",
+      "animation": "walk",
+      "frameWidth": 192,
+      "frameHeight": 160,
+      "frames": [
+        {
+          "frame": 0,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 41,
+            "top": 97,
+            "width": 82,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/spoontail/walk/spoontail-walk-00.png"
+        },
+        {
+          "frame": 1,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 170,
+            "top": 97,
+            "width": 80,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/spoontail/walk/spoontail-walk-01.png"
+        },
+        {
+          "frame": 2,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 294,
+            "top": 97,
+            "width": 80,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/spoontail/walk/spoontail-walk-02.png"
+        },
+        {
+          "frame": 3,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 414,
+            "top": 97,
+            "width": 79,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/spoontail/walk/spoontail-walk-03.png"
+        },
+        {
+          "frame": 4,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 539,
+            "top": 97,
+            "width": 78,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/spoontail/walk/spoontail-walk-04.png"
+        },
+        {
+          "frame": 5,
+          "source": "SpoonTail_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 666,
+            "top": 97,
+            "width": 75,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/spoontail/walk/spoontail-walk-05.png"
+        }
+      ]
+    },
+    {
+      "character": "kettleronin",
+      "animation": "idle",
+      "frameWidth": 192,
+      "frameHeight": 160,
+      "frames": [
+        {
+          "frame": 0,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 38,
+            "top": 4,
+            "width": 103,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/kettleronin/idle/kettleronin-idle-00.png"
+        },
+        {
+          "frame": 1,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 177,
+            "top": 4,
+            "width": 102,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/kettleronin/idle/kettleronin-idle-01.png"
+        },
+        {
+          "frame": 2,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 317,
+            "top": 4,
+            "width": 105,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/kettleronin/idle/kettleronin-idle-02.png"
+        },
+        {
+          "frame": 3,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 457,
+            "top": 4,
+            "width": 106,
+            "height": 93
+          },
+          "output": "artifacts/asset-pilot/kettleronin/idle/kettleronin-idle-03.png"
+        }
+      ]
+    },
+    {
+      "character": "kettleronin",
+      "animation": "walk",
+      "frameWidth": 192,
+      "frameHeight": 160,
+      "frames": [
+        {
+          "frame": 0,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 41,
+            "top": 97,
+            "width": 93,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/kettleronin/walk/kettleronin-walk-00.png"
+        },
+        {
+          "frame": 1,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 168,
+            "top": 97,
+            "width": 96,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/kettleronin/walk/kettleronin-walk-01.png"
+        },
+        {
+          "frame": 2,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 299,
+            "top": 97,
+            "width": 97,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/kettleronin/walk/kettleronin-walk-02.png"
+        },
+        {
+          "frame": 3,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 421,
+            "top": 97,
+            "width": 93,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/kettleronin/walk/kettleronin-walk-03.png"
+        },
+        {
+          "frame": 4,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 543,
+            "top": 97,
+            "width": 93,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/kettleronin/walk/kettleronin-walk-04.png"
+        },
+        {
+          "frame": 5,
+          "source": "KettleRonin_Atlas_PREVIEW_ONLY.png",
+          "sourceRegion": {
+            "left": 663,
+            "top": 97,
+            "width": 97,
+            "height": 79
+          },
+          "output": "artifacts/asset-pilot/kettleronin/walk/kettleronin-walk-05.png"
+        }
+      ]
+    }
+  ]
+}

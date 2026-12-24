@@ -1,6 +1,6 @@
 # Jung Manch
 
-Jung Manch is a browser-based 2D arcade fighting game. This repository currently contains Stage 1, the project foundation: a Phaser 3 client, a Node.js/TypeScript backend health service, and a shared TypeScript package.
+Jung Manch is a browser-based 2D arcade fighting game. This repository currently contains the Stage 1 foundation and Stage 2B asset preview: a Phaser 3 client, a Node.js/TypeScript backend health service, shared TypeScript contracts, processed character previews, and the selected dojo arena.
 
 ## Technology stack
 
@@ -14,7 +14,10 @@ Supported runtime: Node.js 20.19.0 or newer (Node.js 24.15.0 was used for the cu
 - `server/` — TypeScript HTTP foundation and health endpoint.
 - `shared/` — shared constants and contracts imported by client/server.
 - `tests/` — unit and browser tests.
-- `art-source/` — immutable original reference assets; not used in Stage 1.
+- `art-source/` — immutable original reference assets; never modified or shipped directly.
+- `scripts/` — repeatable character processing and preview generation scripts.
+- `docs/asset-audit.md` — Stage 2A inspection findings.
+- `docs/asset-processing.md` — Stage 2B processing method and limitations.
 
 ## Installation
 
@@ -40,12 +43,15 @@ npm run typecheck
 npm run test:unit
 npm run test:e2e
 npm run build
+npm run assets:pilot
+npm run assets:process
+npm run assets:preview
 ```
 
 The production client build is emitted to `client/dist`; the server build is emitted to `server/dist`.
 
 ## Current status
 
-Stage 1 is implemented: the responsive foundation screen displays `JUNG MANCH` and `Project Foundation – Stage 1`, the backend exposes structured `/health` JSON, and shared types/constants are compiled and tested.
+Stage 1 and Stage 2B are implemented: the responsive foundation screen displays `JUNG MANCH` and `Project Foundation – Stage 1`, the backend exposes structured `/health` JSON, shared types/constants are compiled and tested, both character preview sheets have processed animation frames, and the dojo arena is displayed in a Phaser asset preview scene.
 
-Gameplay, character rendering, asset extraction, arena integration, menus, animation, combat, AI, local multiplayer, online rooms, audio, and deployment are planned for later stages and are intentionally not implemented here.
+Gameplay, character selection, movement, combat, AI, local multiplayer, online rooms, audio, and deployment are planned for later stages and are intentionally not implemented here. The current character rendering is an asset-validation preview, not gameplay.
