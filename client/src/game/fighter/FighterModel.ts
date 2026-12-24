@@ -1,0 +1,104 @@
+export type FacingDirection = 'left' | 'right';
+export type MovementState = 'idle' | 'walking' | 'jumping' | 'crouching';
+
+export interface MovementConfig {
+  moveSpeed: number;
+  jumpVelocity: number;
+  gravity: number;
+  groundY: number;
+  minX: number;
+  maxX: number;
+}
+
+export interface MovementInput {
+  horizontal: -1 | 0 | 1;
+  jumpPressed: boolean;
+  crouchHeld: boolean;
+}
+
+export interface FighterSnapshot {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  velocityY: number;
+  grounded: boolean;
+  state: MovementState;
+  facing: FacingDirection;
+}
+
+export const DEFAULT_MOVEMENT_CONFIG: Readonly<MovementConfig> = {
+  moveSpeed: 320,
+  jumpVelocity: -760,
+  gravity: 1900,
+  groundY: 590,
+  minX: 90,
+  maxX: 1190
+};
+
+export class FighterModel {
+  public velocityY = 0;
+  public grounded = true;
+  public state: MovementState = 'idle';
+  public facing: FacingDirection = 'right';
+  public x: number;
+  public y: number;
+
+  public constructor(
+    public readonly characterId: string,
+    public readonly displayName: string,
+    x: number,
+    public readonly config: Readonly<MovementConfig> = DEFAULT_MOVEMENT_CONFIG,
+    public readonly width = 192,
+    public readonly height = 160
+  ) {
+    this.x = this.clampX(x);
+    this.y = config.groundY;
+  }
+
+  public faceToward(targetX: number): void {
+    if (targetX !== this.x) this.facing = targetX > this.x ? 'right' : 'left';
+  }
+
+  public update(input: MovementInput, deltaSeconds: number): void {
+    const dt = Math.max(0, Math.min(deltaSeconds, 0.05));
+    if (this.grounded && input.jumpPressed && !input.crouchHeld) {
+      this.grounded = false;
+      this.velocityY = this.config.jumpVelocity;
+      this.state = 'jumping';
+    }
+
+    if (this.grounded && input.crouchHeld) {
+      this.state = 'crouching';
+      return;
+    }
+
+    if (this.grounded && input.horizontal !== 0) {
+      this.x = this.clampX(this.x + input.horizontal * this.config.moveSpeed * dt);
+    }
+
+    if (!this.grounded) {
+      this.velocityY += this.config.gravity * dt;
+      this.y += this.velocityY * dt;
+      if (this.y >= this.config.groundY) {
+        this.y = this.config.groundY;
+        this.velocityY = 0;
+        this.grounded = true;
+      }
+    }
+
+    this.state = !this.grounded
+      ? 'jumping'
+      : input.horizontal !== 0
+        ? 'walking'
+        : 'idle';
+  }
+
+  public snapshot(): FighterSnapshot {
+    return { x: this.x, y: this.y, width: this.width, height: this.height, velocityY: this.velocityY, grounded: this.grounded, state: this.state, facing: this.facing };
+  }
+
+  private clampX(value: number): number {
+    return Math.max(this.config.minX, Math.min(this.config.maxX, value));
+  }
+}

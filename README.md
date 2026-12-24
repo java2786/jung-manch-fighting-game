@@ -1,6 +1,6 @@
 # Jung Manch
 
-Jung Manch is a browser-based 2D arcade fighting game. This repository currently contains the Stage 1 foundation and Stage 2B asset preview: a Phaser 3 client, a Node.js/TypeScript backend health service, shared TypeScript contracts, processed character previews, and the selected dojo arena.
+Jung Manch is a browser-based 2D arcade fighting game. The current development experience is the Stage 3 movement environment: a Phaser 3 client with both processed fighters in the dojo, SpoonTail movement controls, a Node.js/TypeScript backend health service, and shared TypeScript contracts.
 
 ## Technology stack
 
@@ -50,8 +50,12 @@ npm run assets:preview
 
 The production client build is emitted to `client/dist`; the server build is emitted to `server/dist`.
 
-## Current status
+## Stage 3 movement environment
 
-Stage 1 and Stage 2B are implemented: the responsive foundation screen displays `JUNG MANCH` and `Project Foundation – Stage 1`, the backend exposes structured `/health` JSON, shared types/constants are compiled and tested, both character preview sheets have processed animation frames, and the dojo arena is displayed in a Phaser asset preview scene.
+Run `npm run dev:client` and open <http://127.0.0.1:5173>. The dojo environment shows SpoonTail as Player 1 and KettleRonin as a stationary training opponent.
 
-Gameplay, character selection, movement, combat, AI, local multiplayer, online rooms, audio, and deployment are planned for later stages and are intentionally not implemented here. The current character rendering is an asset-validation preview, not gameplay.
+- `A` / `D` — move left and right
+- `W` — jump
+- `S` — crouch while held
+
+The development HUD shows SpoonTail's movement state, facing, and grounded/airborne status. Stage 3 does not include attacks, AI, Player 2 controls, or multiplayer. See [docs/stage-3.md](docs/stage-3.md) for architecture, validation, and limitations.
