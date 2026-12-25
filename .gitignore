@@ -1,6 +1,9 @@
 .DS_Store
 art-source/.DS_Store
 .git/.DS_Store
+.env
+.env.*
+!.env.example
 kbd
 node_modules/
 dist/

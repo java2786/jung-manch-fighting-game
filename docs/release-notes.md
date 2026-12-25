@@ -13,13 +13,13 @@
 
 ## Verification
 
-The final local regression run passed 40 unit/server tests and 30 Playwright tests after the Colyseus migration. Chromium covered the full suite and all four target viewports. Firefox and WebKit passed the Stage 10 responsive menu/audio-settings check before the Stage 10A migration; full Stage 10A combat and online flows were verified in Chromium. Production TypeScript checks and all workspace builds passed. Both full and production-only npm audits reported zero vulnerabilities. Original source artwork hashes match the Stage 2A audit.
+The Stage 10B verification run passed 41 unit/server tests and 31 Chromium Playwright tests. Chromium covered the full suite and all four target viewports. Dedicated browser smoke tests passed in Firefox and WebKit after the Colyseus migration; they checked startup, Practice and Local Two Player launch, audio settings, narrow layout, and console errors. Production TypeScript checks and all workspace builds passed. Both full and production-only npm audits reported zero vulnerabilities. Original source artwork hashes match the Stage 2A audit.
 
 ## Release limitations
 
 - No background music is included; music controls and preference storage remain available. Music is pending an approved audio asset.
 - Vite reports a large client chunk: 1,739.37 kB minified / 417.56 kB gzip.
-- The game has not been deployed. Cloudflare Pages and Render behavior, WSS, and deployed multiplayer remain unverified.
+- The game has not been deployed. Cloudflare Pages and Render production hosting, WSS termination, and deployed multiplayer remain unverified. Local production-mode server startup, health, allowed-Origin response, blocked-Origin response, and graceful shutdown passed.
 - Full fighting and online flows have not been run in Firefox or WebKit.
 
 ## Licensing

@@ -1,7 +1,7 @@
 # Stage 10 — Final QA and release readiness
 
 Date: 2026-12-25  
-Status: local implementation and regression complete; production dependency audit is clean; no deployment performed.
+Status: local implementation and deployment preparation complete; production dependency audit is clean; provider deployment and hosted verification remain unperformed.
 
 ## Architecture and scope
 
@@ -27,18 +27,21 @@ The audit initially found 11 advisories, including test-tool findings. Vitest wa
 
 Production client output after migration: 1,739.37 kB minified JavaScript (417.56 kB gzip), plus 5.59 kB CSS. Vite still reports its 500 kB chunk advisory. The sound integration adds only selected definitions through tree-shakable subpath imports; no sound files or complete catalog are copied to `public/`. No code splitting was added because there is no safely measured boundary that would improve initial load without risking game startup or online initialization. Existing Stage 9 performance and lifecycle coverage remains in place.
 
-Chromium ran the complete Playwright suite at desktop, laptop, tablet, and narrow viewport sizes. Firefox and WebKit each ran the responsive menu/audio settings check. Full fighting and online flows were not run in Firefox or WebKit.
+Chromium ran the complete 31-test Playwright suite at desktop, laptop, tablet, and narrow viewport sizes. A dedicated smoke test also passed in Firefox and WebKit. It checks initialization, both local mode launches, audio settings, a narrow viewport, and absence of browser console errors. Full fighting and online flows were not run in Firefox or WebKit.
 
 ## Assets and deployment
 
-All eight hashes in `docs/asset-audit.md` were recomputed and matched exactly. No original file under `art-source/` changed. Cloudflare Pages SPA fallback is in `client/public/_redirects`. `render.yaml` defines the Node web service, build/start commands, health path, production mode, and an unsynced `ALLOWED_ORIGINS` value that must be supplied in Render. `docs/deployment.md` provides exact provider setup and smoke-test steps. No provider resource was created and no URL or deployment behavior is claimed.
+All eight hashes in `docs/asset-audit.md` were recomputed and matched exactly. No original file under `art-source/` changed. Cloudflare Pages SPA fallback is in `client/public/_redirects`. `render.yaml` defines the Node web service, clean install/build/prune commands, start command, health path, production mode, and an unsynced `ALLOWED_ORIGINS` value that must be supplied in Render. The production server was built and started locally after pruning development dependencies; health returned 200 for the configured Origin, an unapproved Origin returned 403, and shutdown completed cleanly. The shared workspace now exports built JavaScript for Node runtime. `docs/deployment.md` provides provider settings and an environment-variable reference. No provider resource was created and no hosted URL or behavior is claimed.
 
 ## Verification results
 
 - `npm run typecheck`: passed for shared, client, and server.
-- `npm run test:unit`: 40 passed, including four real Colyseus server integration tests and three production-config checks.
+- `npm run test:unit`: 41 passed, including four real Colyseus server integration tests and a production CORS regression test.
 - `npm run build`: shared, client, and server passed; Vite bundle advisory remains.
-- `npm run test:e2e`: 30 passed, including the browser SFX and audio preference check and two independent clients for online play.
+- `npm run test:e2e`: 31 passed, including browser SFX/preferences and two independent clients for online play.
+- Browser smoke test: Chromium, Firefox, and WebKit each passed 1/1; console errors were checked in each.
+- Exact Render clean install/build/prune pipeline: passed with `NODE_ENV=production`; production runtime dependency tree installed successfully.
+- Production-mode local health/CORS check: allowed Origin 200, unapproved Origin 403, server stayed up and shut down cleanly.
 - `npm audit`: zero vulnerabilities.
 - `npm audit --omit=dev`: zero vulnerabilities.
 - Firefox and WebKit responsive menu/audio-settings test: 1 passed in each engine.

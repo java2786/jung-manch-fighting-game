@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { Server, ServerError, matchMaker, type ServerOptions } from '@colyseus/core';
+import { Server, matchMaker, type ServerOptions } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { FOUNDATION_STAGE, PRIVATE_ROOM_NAME, type HealthResponse } from '@jung-manch/shared';
 import { PrivateDuelRoom } from './rooms/PrivateDuelRoom.js';
@@ -58,7 +58,7 @@ export function createGameServer(config: GameServerConfig, serverOptions: Omit<S
   matchMaker.controller.getCorsHeaders = (headers: Headers): Record<string, string> => {
     const origin = headers.get('origin');
     if (!origin) return { 'Access-Control-Allow-Origin': '*' };
-    if (!allowedOrigins.has(origin)) throw new ServerError(403, 'Origin is not allowed.');
+    if (!allowedOrigins.has(origin)) return { 'Access-Control-Allow-Origin': '', Vary: 'Origin' };
     return { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' };
   };
 

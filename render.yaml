@@ -2,7 +2,7 @@ services:
   - type: web
     name: jung-manch-server
     runtime: node
-    buildCommand: npm ci && npm run build --workspace=@jung-manch/shared && npm run build:server
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build:server && npm prune --omit=dev
     startCommand: npm run start --workspace=@jung-manch/server
     healthCheckPath: /health
     envVars:
