@@ -14,6 +14,6 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@colyseus/schema": "^3.0.76"
+    "@colyseus/schema": "5.0.53"
   }
 }

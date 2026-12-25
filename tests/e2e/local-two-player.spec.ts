@@ -183,6 +183,7 @@ test('timeout compares health and equal health is a draw; switching to single pl
   await page.keyboard.press('1');
   await expect(canvas).toHaveAttribute('data-game-mode', 'SINGLE_PLAYER');
   await page.keyboard.press('Enter');
+  await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');
   await page.evaluate(() => (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame?.fastForwardCountdownForTesting());
   await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING');
   const opponentX = Number(await canvas.getAttribute('data-opponent-x'));

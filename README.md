@@ -4,9 +4,9 @@ Jung Manch is a browser-based 2D arcade fighting game. The current development b
 
 ## Technology stack
 
-Phaser 3, TypeScript (strict mode), Vite, Node.js, Colyseus 0.16, WebSocket transport, shared Colyseus Schema contracts, npm workspaces, Vitest, Playwright, and Git.
+Phaser 3, TypeScript (strict mode), Vite, Node.js, Colyseus 0.18, WebSocket transport, shared Colyseus Schema 5 contracts, npm workspaces, Vitest, Playwright, and Git.
 
-Supported runtime: Node.js 20.19.0 or newer and npm 10 or newer. Final Stage 10 checks used Node.js 26.14.0, npm 11.21.3, Vitest 4.1.12, and Vite 6.4.6 for the client.
+Supported runtime: Node.js 22 or newer and npm 10 or newer. Stage 10A checks used Node.js 26.14.0, npm 11.21.3, Vitest 4.1.12, and Vite 6.4.6 for the client.
 
 ## Repository structure
 
@@ -77,6 +77,6 @@ The main menu provides Practice, Local Two Player, Online Match, How to Play, Au
 
 ## Stage 10 — final QA and deployment preparation
 
-All three modes, private online rooms, UI, and responsive viewports have local regression coverage. The Stage 10 run passed 40 unit/server tests and 30 Chromium Playwright tests; Firefox and WebKit passed the responsive menu/audio-settings test. plinkfx 0.3.0 supplies sound effects through `AudioManager`. Production build output remains about 1.684 MB minified / 400 KB gzip. The npm audit still reports five production-tree advisories in Colyseus 0.16 dependencies, including one high finding, so public release remains blocked pending a compatible framework/dependency migration. No deployment has been performed.
+All three modes, private online rooms, UI, and responsive viewports have local regression coverage. Stage 10A passed 40 unit/server tests and 30 Chromium Playwright tests after migrating Colyseus to 0.18 and Schema 5. Both full and production-only npm audits report zero vulnerabilities. Firefox and WebKit passed the Stage 10 responsive menu/audio-settings check before the migration; full Stage 10A combat and online coverage ran in Chromium. plinkfx 0.3.0 supplies sound effects through `AudioManager`. Production build output is 1.739 MB minified / 418 KB gzip. Deployment has not been performed.
 
-See [docs/stage-10.md](docs/stage-10.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/deployment.md](docs/deployment.md), and [docs/release-notes.md](docs/release-notes.md).
+See [docs/stage-10.md](docs/stage-10.md), [docs/stage-10a.md](docs/stage-10a.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/deployment.md](docs/deployment.md), and [docs/release-notes.md](docs/release-notes.md).

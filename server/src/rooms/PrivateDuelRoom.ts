@@ -50,7 +50,13 @@ export function generateUniqueRoomCode(usedCodes: Set<string> = activeRoomCodes,
   throw new Error('Unable to generate a unique private room code');
 }
 
-export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never>, PlayerUserData> {
+type DuelRoomOptions = {
+  state: OnlineLobbyState;
+  metadata: Record<string, never>;
+  client: Client & { userData?: PlayerUserData };
+};
+
+export class PrivateDuelRoom extends Room<DuelRoomOptions> {
   public override maxClients = 2;
   public override autoDispose = true;
   private idleTimeout: { clear: () => void } | undefined;
@@ -63,7 +69,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
   private countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
   private fighters: [Combatant, Combatant] | null = null;
   private readonly combatEngine = new CombatEngine();
-  private inputs: [InputState, InputState] = [this.emptyInput(), this.emptyInput()];
+  private combatInputs: [InputState, InputState] = [this.emptyInput(), this.emptyInput()];
   private accumulator = 0;
   private countdown = 3;
   private timer = 90;
@@ -103,7 +109,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     });
   }
 
-  public override onAuth(_client: Client<PlayerUserData>, options: JoinOptions): boolean {
+  public override onAuth(_client: Client & { userData?: PlayerUserData }, options: JoinOptions): boolean {
     if (options === null || typeof options !== 'object' || Array.isArray(options)) {
       throw new ServerError(INVALID_AUTH_CODE, 'Room join options are malformed.');
     }
@@ -115,7 +121,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     throw new ServerError(INVALID_AUTH_CODE, 'Invalid room code or room join request.');
   }
 
-  public override onJoin(client: Client<PlayerUserData>, _options: JoinOptions): void {
+  public override onJoin(client: Client & { userData?: PlayerUserData }, _options: JoinOptions): void {
     if (this.state.status === 'MATCH_STARTING' && this.state.matchPhase !== 'PLAYER_DISCONNECTED') {
       throw new ServerError(INVALID_AUTH_CODE, 'This lobby has already started its ready handshake.');
     }
@@ -125,7 +131,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     if (this.state.matchPhase === 'PLAYER_DISCONNECTED' && this.fighters) {
       this.disconnectTimeout?.clear(); this.disconnectTimeout = undefined;
       this.state.matchPhase = this.resumePhase;
-      this.inputs[slot - 1] = this.emptyInput();
+      this.combatInputs[slot - 1] = this.emptyInput();
     }
     this.setConnected(slot, true);
     if (!this.fighters) this.setReady(slot, false);
@@ -133,14 +139,14 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     this.refreshLobbyStatus();
   }
 
-  public override onLeave(client: Client<PlayerUserData>, _consented: boolean): void {
+  public override onLeave(client: Client & { userData?: PlayerUserData }, _code?: number): void {
     const slot = client.userData?.slot;
     if (!slot) return;
     this.setConnected(slot, false);
     if (this.state.matchPhase === 'COUNTDOWN' || this.state.matchPhase === 'FIGHTING') {
       this.resumePhase = this.state.matchPhase;
       this.state.matchPhase = 'PLAYER_DISCONNECTED';
-      this.inputs[slot - 1] = this.emptyInput();
+      this.combatInputs[slot - 1] = this.emptyInput();
       this.disconnectTimeout?.clear();
       this.disconnectTimeout = this.clock.setTimeout(() => {
         this.finish('MATCH_ABANDONED', 0, 'DISCONNECT');
@@ -167,7 +173,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     activeRoomCodes.delete(this.roomCode);
   }
 
-  private handleReady(client: Client<PlayerUserData>, payload: unknown): void {
+  private handleReady(client: Client & { userData?: PlayerUserData }, payload: unknown): void {
     const slot = client.userData?.slot;
     if (!slot) {
       this.rejectMessage(client, 'INVALID_STATE', 'Player assignment is unavailable.');
@@ -213,7 +219,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     const one = new Combatant(new FighterModel('spoontail', 'SpoonTail', 435, movement));
     const two = new Combatant(new FighterModel('kettleronin', 'KettleRonin', 870, movement));
     one.fighter.faceToward(two.fighter.x); two.fighter.faceToward(one.fighter.x);
-    this.fighters = [one, two]; this.inputs = [this.emptyInput(), this.emptyInput()]; this.timer = this.matchDurationSeconds; this.countdown = this.countdownSeconds;
+    this.fighters = [one, two]; this.combatInputs = [this.emptyInput(), this.emptyInput()]; this.timer = this.matchDurationSeconds; this.countdown = this.countdownSeconds;
     this.state.matchPhase = 'COUNTDOWN'; this.state.countdownSeconds = this.countdownSeconds; this.state.timerSeconds = this.matchDurationSeconds;
     this.publishFighters();
     this.setSimulationInterval((dt: number) => this.simulate(dt), 1000 / this.simulationTickRate);
@@ -227,13 +233,13 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
       this.accumulator -= step;
       if (this.state.matchPhase === 'COUNTDOWN') {
         this.countdown -= step; this.state.countdownSeconds = Math.max(0, this.countdown);
-        if (this.countdown <= 0) { this.state.matchPhase = 'FIGHTING'; this.state.countdownSeconds = 0; this.inputs[0].attack = null; this.inputs[0].jump = false; this.inputs[1].attack = null; this.inputs[1].jump = false; }
+        if (this.countdown <= 0) { this.state.matchPhase = 'FIGHTING'; this.state.countdownSeconds = 0; this.combatInputs[0].attack = null; this.combatInputs[0].jump = false; this.combatInputs[1].attack = null; this.combatInputs[1].jump = false; }
         this.publishFighters(); continue;
       }
       const [one, two] = this.fighters;
       one.fighter.faceToward(two.fighter.x); two.fighter.faceToward(one.fighter.x);
       for (let i = 0; i < 2; i += 1) {
-        const input = this.inputs[i]!; const fighter = this.fighters[i]!;
+        const input = this.combatInputs[i]!; const fighter = this.fighters[i]!;
         fighter.setBlocking(input.blockHeld);
         if (input.attack) fighter.startAttack(input.attack);
         fighter.fighter.update({ horizontal: input.horizontal, jumpPressed: input.jump, crouchHeld: input.crouchHeld }, step);
@@ -250,11 +256,11 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     }
   }
 
-  private handleInput(client: Client<PlayerUserData>, payload: unknown): void {
+  private handleInput(client: Client & { userData?: PlayerUserData }, payload: unknown): void {
     if (this.state.matchPhase !== 'COUNTDOWN' && this.state.matchPhase !== 'FIGHTING') return;
     const slot = client.userData?.slot;
     if (!slot || !this.isInput(payload)) { this.rejectMessage(client, 'INVALID_MESSAGE', 'Invalid gameplay input.'); return; }
-    const input = this.inputs[slot - 1]!; const now = Date.now();
+    const input = this.combatInputs[slot - 1]!; const now = Date.now();
     if (payload.sequence <= input.sequence) return;
     if (now - input.rateWindow >= 1000) { input.rateWindow = now; input.rateCount = 0; }
     if (++input.rateCount > 60) return;
@@ -262,7 +268,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     input.jump = payload.jumpPressed; input.attack = payload.attack || null;
   }
 
-  private handleRematch(client: Client<PlayerUserData>, payload: unknown): void {
+  private handleRematch(client: Client & { userData?: PlayerUserData }, payload: unknown): void {
     const slot = client.userData?.slot;
     if (!slot) { this.rejectMessage(client, 'INVALID_STATE', 'Player assignment is unavailable.'); return; }
     if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length !== 1 || typeof (payload as { request?: unknown }).request !== 'boolean') {
@@ -281,7 +287,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
   private resetForRematch(): void {
     if (!this.fighters || !this.isTerminalResult() || !this.state.player1Connected || !this.state.player2Connected) return;
     this.fighters[0].reset(435, 'right'); this.fighters[1].reset(870, 'left');
-    this.inputs = [this.emptyInput(), this.emptyInput()]; this.accumulator = 0;
+    this.combatInputs = [this.emptyInput(), this.emptyInput()]; this.accumulator = 0;
     this.timer = this.matchDurationSeconds; this.countdown = this.countdownSeconds;
     this.state.result = ''; this.state.player1RematchRequested = false; this.state.player2RematchRequested = false;
     this.state.timerSeconds = this.matchDurationSeconds; this.state.countdownSeconds = this.countdownSeconds;
@@ -340,7 +346,7 @@ export class PrivateDuelRoom extends Room<OnlineLobbyState, Record<string, never
     else this.state.player2Ready = ready;
   }
 
-  private rejectMessage(client: Client<PlayerUserData>, code: RoomErrorMessage['code'], message: string): void {
+  private rejectMessage(client: Client & { userData?: PlayerUserData }, code: RoomErrorMessage['code'], message: string): void {
     client.send('room:error', { code, message } satisfies RoomErrorMessage);
   }
 

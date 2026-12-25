@@ -9,16 +9,16 @@
 - Centrally routed plinkfx 0.3.0 sound effects for UI and gameplay.
 - Cloudflare Pages and Render configuration, deployment steps, and post-deploy smoke test.
 - Vitest 4.1.12, full server integration tests, and Playwright regression coverage.
+- Colyseus core/transport 0.18, SDK 0.18, and Schema 5 after Stage 10A dependency remediation.
 
 ## Verification
 
-The final local regression run passed 40 unit/server tests and 30 Playwright tests. Chromium covered the full suite and all four target viewports. Firefox and WebKit passed the responsive menu/audio-settings test. Production TypeScript checks and all workspace builds passed. Original source artwork hashes match the Stage 2A audit.
+The final local regression run passed 40 unit/server tests and 30 Playwright tests after the Colyseus migration. Chromium covered the full suite and all four target viewports. Firefox and WebKit passed the Stage 10 responsive menu/audio-settings check before the Stage 10A migration; full Stage 10A combat and online flows were verified in Chromium. Production TypeScript checks and all workspace builds passed. Both full and production-only npm audits reported zero vulnerabilities. Original source artwork hashes match the Stage 2A audit.
 
 ## Release limitations
 
-- Production dependency audit remains nonzero: Colyseus 0.16's transitive tree has four moderate findings and one high `nanoid` finding. A compatible, verified framework migration is still required before treating the security audit as clean.
 - No background music is included; music controls and preference storage remain available. Music is pending an approved audio asset.
-- Vite reports a large client chunk: 1,684.33 kB minified / 400.30 kB gzip.
+- Vite reports a large client chunk: 1,739.37 kB minified / 417.56 kB gzip.
 - The game has not been deployed. Cloudflare Pages and Render behavior, WSS, and deployed multiplayer remain unverified.
 - Full fighting and online flows have not been run in Firefox or WebKit.
 

@@ -10,12 +10,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@colyseus/core": "^0.16.20",
-    "@colyseus/ws-transport": "^0.16.5",
+    "@colyseus/core": "0.18.30",
+    "@colyseus/ws-transport": "0.18.5",
     "@jung-manch/shared": "0.1.0"
   },
   "devDependencies": {
-    "colyseus.js": "^0.16.22",
+    "@colyseus/sdk": "0.18.9",
     "tsx": "^4.19.2"
   }
 }

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Client, type Room } from 'colyseus.js';
+import { Client, type Room } from '@colyseus/sdk';
 import { OnlineLobbyState, PRIVATE_ROOM_NAME, isValidRoomCode } from '@jung-manch/shared';
 import { createGameServer, type RunningGameServer } from '../../server/src/gameServer';
 import { generateUniqueRoomCode } from '../../server/src/rooms/PrivateDuelRoom';

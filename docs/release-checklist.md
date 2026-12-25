@@ -13,18 +13,18 @@ Status reflects local verification on 2026-12-25. Deployment has not been perfor
 | 7 | Responsive browser layouts | PASS | Chromium menu, help, audio, pause, result and canvas at 1440×900, 1280×720, 768×1024, 390×844 |
 | 8 | Browser compatibility | PASS | Chromium full suite; Firefox and WebKit responsive menu/audio check. Full combat/online cross-browser coverage remains untested |
 | 9 | Production TypeScript checks | PASS | `npm run typecheck` |
-| 10 | Unit/server tests | PASS | `npm run test:unit`: 37/37 |
+| 10 | Unit/server tests | PASS | `npm run test:unit`: 40/40 |
 | 11 | Playwright tests | PASS | `npm run test:e2e`: final 30/30 |
 | 12 | Production builds | PASS | Shared, client, server build; Vite bundle advisory remains |
-| 13 | Dependency security audit | FAIL | Five production-tree advisories remain in Colyseus 0.16 transitive dependencies, including one high `nanoid` finding |
-| 14 | Backend security review | FAIL | Explicit production HTTPS CORS and Origin checks are present; unresolved high transitive dependency advisory remains |
+| 13 | Dependency security audit | PASS | `npm audit` and `npm audit --omit=dev`: zero vulnerabilities after Stage 10A Colyseus 0.18 migration |
+| 14 | Backend security review | PASS | Production HTTPS CORS and allowed-Origin checks run through Colyseus 0.18 HTTP and WebSocket transport hooks |
 | 15 | Frontend configuration review | PASS | No production localhost fallback; HTTPS pages require WSS; debug hooks are development-only |
-| 16 | Bundle and performance review | PASS | 1,684.33 kB minified / 400.30 kB gzip; warning documented, no unsafe split |
+| 16 | Bundle and performance review | PASS | 1,739.37 kB minified / 417.56 kB gzip; warning documented, no unsafe split |
 | 17 | Original asset integrity | PASS | All eight Stage 2A hashes match |
 | 18 | Cloudflare Pages readiness | PASS | Build/output and SPA fallback documented and configured; not deployed |
 | 19 | Render readiness | PASS | Blueprint, health check and environment configuration prepared; not deployed |
 | 20 | Deployment smoke-test readiness | PASS | 15-step smoke test in `docs/deployment.md`; not run against deployed hosts |
-| 21 | Documentation completeness | PASS | Stage 10, release checklist, deployment guide, release notes, and README links |
+| 21 | Documentation completeness | PASS | Stage 10/10A, release checklist, deployment guide, release notes, and README links |
 | 22 | AudioManager architecture and preferences | PASS | Central plinkfx adapter, separate persisted music/SFX settings, mute, unlock and cleanup |
 | 23 | plinkfx integration and licensing | PASS | Exact 0.3.0 package, API, MIT code and CC0 1.0 sounds inspected; lock integrity recorded |
 | 24 | Actual SFX playback in supported browser | PASS | Chromium observed Web Audio sources start after gesture; system-speaker audibility was not separately captured |
@@ -32,7 +32,6 @@ Status reflects local verification on 2026-12-25. Deployment has not been perfor
 
 ## Before deployment
 
-- Resolve or formally accept the remaining production dependency advisories before public release.
 - Create the Render service and set `ALLOWED_ORIGINS` to the exact HTTPS Pages origin(s).
 - Create the Cloudflare Pages project and set `VITE_COLYSEUS_ENDPOINT` to the deployed Render `wss://` URL.
 - Follow the deployment smoke test in `docs/deployment.md` with two independent browsers.

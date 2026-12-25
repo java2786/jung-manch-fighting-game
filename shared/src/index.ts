@@ -1,4 +1,4 @@
-import { Schema, defineTypes } from '@colyseus/schema';
+import { schema, t, type SchemaType } from '@colyseus/schema';
 
 export const FOUNDATION_STAGE = 'Stage 1' as const;
 
@@ -19,64 +19,44 @@ export type OnlineInput = { sequence: number; horizontal: -1 | 0 | 1; jumpPresse
 export type OnlinePlayerIdentity = { slot: PlayerSlot; sessionId: string };
 export type OnlineMatchResult = { phase: 'PLAYER_1_WON' | 'PLAYER_2_WON' | 'DRAW' | 'MATCH_ABANDONED'; winner: PlayerSlot | 0; reason: 'KO' | 'TIMEOUT' | 'DISCONNECT' };
 
-export class OnlineFighterState extends Schema {
-  public declare characterId: string; public declare x: number; public declare y: number; public declare velocityY: number;
-  public declare grounded: boolean; public declare facing: string; public declare movementState: string;
-  public declare combatState: string; public declare attack: string; public declare attackPhase: string; public declare health: number;
-  public constructor() { super(); this.characterId = ''; this.x = 0; this.y = 0; this.velocityY = 0; this.grounded = true; this.facing = 'right'; this.movementState = 'idle'; this.combatState = 'idle'; this.attack = ''; this.attackPhase = ''; this.health = 100; }
-}
-defineTypes(OnlineFighterState, { characterId: 'string', x: 'number', y: 'number', velocityY: 'number', grounded: 'boolean', facing: 'string', movementState: 'string', combatState: 'string', attack: 'string', attackPhase: 'string', health: 'number' });
+export const OnlineFighterState = schema({
+  characterId: t.string().default(''),
+  x: t.number().default(0),
+  y: t.number().default(0),
+  velocityY: t.number().default(0),
+  grounded: t.boolean().default(true),
+  facing: t.string().default('right'),
+  movementState: t.string().default('idle'),
+  combatState: t.string().default('idle'),
+  attack: t.string().default(''),
+  attackPhase: t.string().default(''),
+  health: t.number().default(100)
+}, 'OnlineFighterState');
+export type OnlineFighterState = SchemaType<typeof OnlineFighterState>;
 
 export function isValidRoomCode(value: unknown): value is string {
   return typeof value === 'string' && ROOM_CODE_PATTERN.test(value);
 }
 
-export class OnlineLobbyState extends Schema {
-  public declare roomCode: string;
-  public declare status: RoomLifecycle;
-  public declare player1Connected: boolean;
-  public declare player2Connected: boolean;
-  public declare player1Ready: boolean;
-  public declare player2Ready: boolean;
-  public declare connectedPlayers: number;
-  public declare canStart: boolean;
-  public declare matchPhase: OnlineMatchPhase;
-  public declare timerSeconds: number;
-  public declare countdownSeconds: number;
-  public declare result: string;
-  public declare player1RematchRequested: boolean;
-  public declare player2RematchRequested: boolean;
-  public declare fighter1: OnlineFighterState;
-  public declare fighter2: OnlineFighterState;
-
-  public constructor() {
-    super();
-    this.roomCode = '';
-    this.status = 'WAITING_FOR_PLAYER';
-    this.player1Connected = false;
-    this.player2Connected = false;
-    this.player1Ready = false;
-    this.player2Ready = false;
-    this.connectedPlayers = 0;
-    this.canStart = false;
-    this.matchPhase = 'LOBBY'; this.timerSeconds = 90; this.countdownSeconds = 0; this.result = '';
-    this.player1RematchRequested = false; this.player2RematchRequested = false;
-    this.fighter1 = new OnlineFighterState(); this.fighter2 = new OnlineFighterState();
-  }
-}
-
-defineTypes(OnlineLobbyState, {
-  roomCode: 'string',
-  status: 'string',
-  player1Connected: 'boolean',
-  player2Connected: 'boolean',
-  player1Ready: 'boolean',
-  player2Ready: 'boolean',
-  connectedPlayers: 'number',
-  canStart: 'boolean', matchPhase: 'string', timerSeconds: 'number', countdownSeconds: 'number', result: 'string',
-  player1RematchRequested: 'boolean', player2RematchRequested: 'boolean',
-  fighter1: OnlineFighterState, fighter2: OnlineFighterState
-});
+export const OnlineLobbyState = schema({
+  roomCode: t.string().default(''),
+  status: t.string<RoomLifecycle>().default('WAITING_FOR_PLAYER'),
+  player1Connected: t.boolean().default(false),
+  player2Connected: t.boolean().default(false),
+  player1Ready: t.boolean().default(false),
+  player2Ready: t.boolean().default(false),
+  connectedPlayers: t.number().default(0),
+  canStart: t.boolean().default(false),
+  matchPhase: t.string<OnlineMatchPhase>().default('LOBBY'),
+  timerSeconds: t.number().default(90),
+  countdownSeconds: t.number().default(0),
+  result: t.string().default(''),
+  player1RematchRequested: t.boolean().default(false),
+  player2RematchRequested: t.boolean().default(false),
+  fighter1: OnlineFighterState,
+  fighter2: OnlineFighterState
+}, 'OnlineLobbyState');
+export type OnlineLobbyState = SchemaType<typeof OnlineLobbyState>;
 
 export type ReadyMessage = { ready: boolean };
 export type RoomAssignmentMessage = { slot: PlayerSlot };

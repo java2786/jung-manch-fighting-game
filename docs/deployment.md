@@ -2,6 +2,8 @@
 
 This guide prepares Cloudflare Pages for the client and Render for the Colyseus server. No resources have been created by this repository change. Production online mode requires HTTPS frontend hosting and a `wss://` backend endpoint.
 
+Stage 10A uses Colyseus 0.18 with Schema 5 and Node.js 22 or newer. Keep the client build-time SDK and deployed server on the versions pinned by the root lockfile; rebuild the client whenever changing `VITE_COLYSEUS_ENDPOINT`.
+
 ## Cloudflare Pages
 
 1. Connect the repository to a Cloudflare Pages project and use the repository root as the root directory.

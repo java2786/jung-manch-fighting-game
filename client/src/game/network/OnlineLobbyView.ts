@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { Client, type Room } from 'colyseus.js';
+import { Client, type Room } from '@colyseus/sdk';
 import { OnlineLobbyState, PRIVATE_ROOM_NAME, isValidRoomCode, type MatchReadyMessage, type PlayerSlot, type RoomAssignmentMessage, type RoomErrorMessage } from '@jung-manch/shared';
 
 type LobbyElements = {

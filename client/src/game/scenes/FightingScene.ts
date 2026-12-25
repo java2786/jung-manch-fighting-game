@@ -7,7 +7,7 @@ import { CombatEngine, type HitEvent } from '../combat/CombatEngine';
 import type { AttackId } from '../combat/AttackDefinitions';
 import { AIController, DEFAULT_AI_CONFIG, type AIState } from '../ai/AIController';
 import { MatchManager, DEFAULT_MATCH_CONFIG, type MatchState } from '../match/MatchManager';
-import type { Room } from 'colyseus.js';
+import type { Room } from '@colyseus/sdk';
 import { OnlineLobbyState, type OnlineInput, type PlayerSlot } from '@jung-manch/shared';
 
 type CombatantSnapshot = { fighter: FighterSnapshot; health: number; state: string; attack: AttackId | null; phase: string | null; cooldowns: Record<AttackId, number> };

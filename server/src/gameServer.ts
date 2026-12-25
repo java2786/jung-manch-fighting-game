@@ -22,7 +22,17 @@ export interface RunningGameServer {
 
 export function createGameServer(config: GameServerConfig, serverOptions: Omit<ServerOptions, 'transport'> = {}): RunningGameServer {
   const allowedOrigins = new Set(config.allowedOrigins.map((origin) => origin.trim()).filter(Boolean));
-  const requestHandler = (request: IncomingMessage, response: ServerResponse): void => {
+  const httpServer = createServer();
+  const transport = new WebSocketTransport({
+    server: httpServer,
+    beforeUpgrade: (request) => {
+      const origin = request.headers.get('origin');
+      if ((!origin && !config.requireOrigin) || (origin && allowedOrigins.has(origin))) return;
+      return new Response('Origin is not allowed.', { status: 403 });
+    }
+  });
+  const app = transport.getExpressApp();
+  app.use((request: IncomingMessage, response: ServerResponse, next: (error?: unknown) => void) => {
     const origin = request.headers.origin;
     if (origin && !allowedOrigins.has(origin)) {
       response.writeHead(403, { 'content-type': 'application/json; charset=utf-8' });
@@ -40,28 +50,19 @@ export function createGameServer(config: GameServerConfig, serverOptions: Omit<S
       response.end(JSON.stringify(payload));
       return;
     }
-    if (request.url?.startsWith('/matchmake/')) return;
+    if (request.url?.startsWith('/matchmake/')) { next(); return; }
     response.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
     response.end(JSON.stringify({ error: 'Not found' }));
-  };
-  const httpServer = createServer(requestHandler);
-  const transport = new WebSocketTransport({
-    server: httpServer,
-    verifyClient: (info, callback) => {
-      const origin = info.origin;
-      if ((!origin && !config.requireOrigin) || (origin && allowedOrigins.has(origin))) callback(true);
-      else callback(false, 403, 'Origin is not allowed.');
-    }
   });
 
-  matchMaker.controller.getCorsHeaders = (request: IncomingMessage): Record<string, string> => {
-    const origin = request.headers.origin;
+  matchMaker.controller.getCorsHeaders = (headers: Headers): Record<string, string> => {
+    const origin = headers.get('origin');
     if (!origin) return { 'Access-Control-Allow-Origin': '*' };
     if (!allowedOrigins.has(origin)) throw new ServerError(403, 'Origin is not allowed.');
     return { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' };
   };
 
-  const gameServer = new Server({ ...serverOptions, transport, greet: false });
+  const gameServer = new Server({ ...serverOptions, transport, greet: false, gracefullyShutdown: false });
   gameServer.define(PRIVATE_ROOM_NAME, PrivateDuelRoom, {
     idleTimeoutMs: config.roomIdleTimeoutMs,
     simulationTickRate: config.simulationTickRate,

@@ -1,11 +1,11 @@
 # Stage 10 — Final QA and release readiness
 
 Date: 2026-12-25  
-Status: implementation and local regression complete; production dependency audit still has unresolved findings; no deployment performed.
+Status: local implementation and regression complete; production dependency audit is clean; no deployment performed.
 
 ## Architecture and scope
 
-The release has a Phaser 3 / TypeScript client in `client/`, a Colyseus 0.16 authoritative server in `server/`, and shared gameplay and protocol contracts in `shared/`. It supports Practice Mode against AI, Local Two Player, and private-code Online Two Player. The server owns online room state, accepted inputs, combat, health, timer, and results. The client owns presentation, controls, audio, and responsive UI.
+The release has a Phaser 3 / TypeScript client in `client/`, a Colyseus 0.18 authoritative server in `server/`, and shared gameplay and protocol contracts in `shared/`. It supports Practice Mode against AI, Local Two Player, and private-code Online Two Player. The server owns online room state, accepted inputs, combat, health, timer, and results. The client owns presentation, controls, audio, and responsive UI.
 
 ## Audio
 
@@ -21,11 +21,11 @@ Future audio asset checklist: obtain an approved music track and record its prov
 
 Production server startup now requires comma-separated, valid HTTPS `ALLOWED_ORIGINS`; production WebSocket handshakes also require an allowed Origin. Local development retains its two local origins. The production client accepts only `wss://` and no longer falls back to localhost. Browser test hooks and `netdebug` are development-only. The health route returns only status, service name, and stage. No credentials were found in tracked configuration; `.env.example` contains local safe values only.
 
-The audit initially found 11 advisories, including test-tool findings. Vitest was updated from 2.1.9 to 4.1.12, which supports the repository's Node 20.19+ floor; the test config now uses `.mts`. The final npm audit still reports five production-tree findings through Colyseus 0.16: four moderate entries involving `@colyseus/core`, `@colyseus/ws-transport`, `@pm2/io`, and `semver`, and one high `nanoid` advisory. npm's offered Colyseus fix requires 0.18 and `@colyseus/schema` 5, while this project uses the 0.16 client and Schema 3; that framework migration was not applied because it is incompatible without a broader migration and full protocol validation. The audit therefore remains a release blocker. The new plinkfx dependency is not reported vulnerable.
+The audit initially found 11 advisories, including test-tool findings. Vitest was updated from 2.1.9 to 4.1.12. Stage 10A migrated the server and transport together to `@colyseus/core@0.18.30` and `@colyseus/ws-transport@0.18.5`, replaced the 0.16 browser client with `@colyseus/sdk@0.18.9`, and moved the shared protocol to `@colyseus/schema@5.0.53`. Schema 5 uses schema factory definitions, and Colyseus matchmaking HTTP routes are mounted through the transport Express app. The transport's `beforeUpgrade` hook enforces the allowed-origin policy for WebSocket handshakes. Node 22 is now the minimum runtime. Full unit/server and two-client browser tests pass after migration. Both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities. Details are in [Stage 10A](stage-10a.md).
 
 ## Performance and browser review
 
-Production client output: 1,684.33 kB minified JavaScript (400.30 kB gzip), plus 5.59 kB CSS. Vite still reports its 500 kB chunk advisory. The sound integration adds only selected definitions through tree-shakable subpath imports; no sound files or complete catalog are copied to `public/`. No code splitting was added because there is no safely measured boundary that would improve initial load without risking game startup or online initialization. Existing Stage 9 performance and lifecycle coverage remains in place.
+Production client output after migration: 1,739.37 kB minified JavaScript (417.56 kB gzip), plus 5.59 kB CSS. Vite still reports its 500 kB chunk advisory. The sound integration adds only selected definitions through tree-shakable subpath imports; no sound files or complete catalog are copied to `public/`. No code splitting was added because there is no safely measured boundary that would improve initial load without risking game startup or online initialization. Existing Stage 9 performance and lifecycle coverage remains in place.
 
 Chromium ran the complete Playwright suite at desktop, laptop, tablet, and narrow viewport sizes. Firefox and WebKit each ran the responsive menu/audio settings check. Full fighting and online flows were not run in Firefox or WebKit.
 
@@ -39,9 +39,10 @@ All eight hashes in `docs/asset-audit.md` were recomputed and matched exactly. N
 - `npm run test:unit`: 40 passed, including four real Colyseus server integration tests and three production-config checks.
 - `npm run build`: shared, client, and server passed; Vite bundle advisory remains.
 - `npm run test:e2e`: 30 passed, including the browser SFX and audio preference check and two independent clients for online play.
+- `npm audit`: zero vulnerabilities.
+- `npm audit --omit=dev`: zero vulnerabilities.
 - Firefox and WebKit responsive menu/audio-settings test: 1 passed in each engine.
 - Asset SHA-256 verification: all eight matched.
 - `git diff --check`: passed after documentation and release artifacts were added.
-- `npm audit`: 5 production-tree findings remain; see dependency section.
 - Deployed smoke test: not run; deployment is not verified.
 
