@@ -1,6 +1,6 @@
 # Jung Manch
 
-Jung Manch is a browser-based 2D arcade fighting game. The current development build includes the Stage 7 Colyseus private-room lobby, alongside the existing Single Player and Local Two Player modes. Online mode connects two players and confirms lobby readiness; online combat is a later stage.
+Jung Manch is a browser-based 2D arcade fighting game. The current development build includes the Stage 8 server-authoritative online match, alongside Single Player and Local Two Player modes.
 
 ## Technology stack
 
@@ -12,7 +12,7 @@ Supported runtime: Node.js 20.19.0 or newer (Node.js 24.15.0 was used for the cu
 
 - `client/` — Phaser application and Vite configuration.
 - `server/` — Colyseus server, private lobby room, HTTP health endpoint, and in-memory room-code registry.
-- `shared/` — shared lobby Schema, room-code validation, lifecycle and message contracts.
+- `shared/` — shared lobby/match Schema, room-code validation, input contracts, and fighter/combat rules used by client and server.
 - `tests/` — unit and browser tests.
 - `art-source/` — immutable original reference assets; never modified or shipped directly.
 - `scripts/` — repeatable character processing and preview generation scripts.
@@ -55,7 +55,7 @@ The production client build is emitted to `client/dist`; the server build is emi
 
 ## Stage 6 — single-player and local two-player matches
 
-Run `npm run dev:client` and open <http://127.0.0.1:5173>. At READY, press **1** for SpoonTail versus the KettleRonin AI or **2** for local two-player, then press **Enter** to start the 3-second countdown. Mode changes are accepted only at READY. After a result, press **Enter** to reset and rematch in the selected mode. **Escape** resets and returns to READY.
+Run `npm run dev:client` and open <http://127.0.0.1:5173>. Choose Practice Mode or Local Two Player from the main menu; the keyboard shortcuts **1** and **2** remain available at READY. Press **Enter** to start the 3-second countdown. After a result, use the result panel's Rematch button or press **Enter**. **Escape** returns to the menu.
 
 - **Player 1:** `A` / `D` move, `W` jump, `S` crouch, `J` / `K` punch, `U` / `I` kick, `O` special, `L` block.
 - **Player 2 (local mode):** arrow keys move/jump/crouch, numpad `1` / `2` punch, numpad `4` / `5` kick, numpad `6` special, right `Shift` block.
@@ -63,8 +63,14 @@ Run `npm run dev:client` and open <http://127.0.0.1:5173>. At READY, press **1**
 
 The HUD shows both fighters, health bars, match time, mode, and mode-specific control instructions. AI decisions run only in single-player mode. See [docs/stage-6.md](docs/stage-6.md), [docs/stage-5.md](docs/stage-5.md), [docs/stage-3.md](docs/stage-3.md), and [docs/stage-4.md](docs/stage-4.md) for implementation details and validation.
 
-## Stage 7 — online private rooms
+## Stage 8 — online private matches
 
-At READY, press **3** to open the Online Two Player lobby. Player 1 chooses **Create Room** and shares the six-character code. Player 2 chooses Online Two Player in another browser, enters the code, and selects **Join Room**. Both players can toggle Ready; the server confirms match-ready only after both are ready. **Leave Room** disconnects the current player, and **Back to Modes** returns to the local mode selector. This stage ends at lobby confirmation and does not start a local or online fight.
+At READY, press **3** to open the Online Two Player lobby. Player 1 chooses **Create Room** and shares the six-character code. Player 2 chooses Online Two Player in another browser, enters the code, and selects **Join Room**. Both players choose **Ready**. The room starts a three-second countdown when both are ready, then the server simulates movement, attacks, blocking, health, timer, and results. Each player uses `A` / `D`, `W` jump, `S` crouch, `J` / `K` punch, `U` / `I` kick, `O` special, and `L` block for their assigned slot. Press **Escape** to leave the online match.
 
-For development, run `npm run dev` and use two independent browser contexts (for example, two browser profiles or a normal and private window) at <http://127.0.0.1:5173>. Do not use Local Two Player controls as a substitute for testing the network lobby. See [docs/stage-7.md](docs/stage-7.md) for the room lifecycle, protocol, security checks, tests, and limitations.
+For local development, run `npm run dev`, open <http://127.0.0.1:5173> in two independent browser contexts (for example, a normal and private window), and complete the create/join/ready flow. Use `?netdebug` on the URL to show connection, room code, slot, RTT, and state update diagnostics. `VITE_COLYSEUS_ENDPOINT` must point to the server WebSocket endpoint for separate computers; configure `ALLOWED_ORIGINS` to permit the frontend origin. See [docs/stage-8.md](docs/stage-8.md) for the authoritative protocol, disconnect behavior, validation, and known limitations, and [docs/stage-7.md](docs/stage-7.md) for the original lobby design.
+
+Server match defaults can be adjusted through `SIMULATION_TICK_RATE` (20–120, default 60), `MATCH_COUNTDOWN_SECONDS` (1–10, default 3), and `MATCH_DURATION_SECONDS` (1–300, default 90). `.env.example` lists the local values.
+
+## Stage 9 — interface, audio controls, and polish
+
+The main menu provides Practice, Local Two Player, Online Match, How to Play, Audio Settings, and Credits. Local matches can be paused with **P**; online matches cannot be paused by one client. Match results show health and duration. Local rematches restart immediately; online rematches start only after both players request one, and either player can cancel while waiting. Music/effects levels and mute preference are saved in browser local storage. This build has no local sound files yet, so audio playback is silent while the controls and central routing are ready. See [docs/stage-9.md](docs/stage-9.md) for details and limitations.

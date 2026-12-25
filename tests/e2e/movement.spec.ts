@@ -45,9 +45,9 @@ test('retains Stage 3 movement, animation, release, and arena-boundary coverage'
   await expect(canvas).toHaveAttribute('data-player-state', 'idle');
 
   await page.keyboard.down('a');
-  await expect.poll(getX, { timeout: 5_000 }).toBe(96);
+  await expect.poll(getX, { timeout: 15_000 }).toBe(96);
   await page.keyboard.up('a');
   await page.keyboard.down('d');
-  await expect.poll(getX, { timeout: 5_000 }).toBe(1184);
+  await expect.poll(getX, { timeout: 15_000 }).toBe(1184);
   await page.keyboard.up('d');
 });

@@ -12,6 +12,7 @@ export interface PlayerInput extends MovementInput {
   toggleHitboxes: boolean;
   startMatchPressed: boolean;
   escapePressed: boolean;
+  pausePressed: boolean;
   selectedMode: GameMode | null;
 }
 
@@ -24,11 +25,13 @@ export class PlayerController {
   private pendingHitboxToggle = false;
   private pendingStart = false;
   private pendingEscape = false;
+  private pendingPause = false;
   private pendingMode: GameMode | null = null;
   private hitboxKeyLatched = false;
   private blockKeyHeld = false;
   private readonly handleWindowBlur = (): void => this.releaseAll();
   private readonly handleNativeKeyDown = (event: KeyboardEvent): void => {
+    if (this.isPlayerOne && event.code === 'KeyP' && !event.repeat) this.pendingPause = true;
     if (this.isPlayerOne && (event.code === 'KeyH' || event.key.toLowerCase() === 'h')) this.queueHitboxToggle();
     if (this.mapping.blockEventCode && event.code === this.mapping.blockEventCode) this.blockKeyHeld = true;
   };
@@ -77,15 +80,19 @@ export class PlayerController {
       toggleHitboxes: this.pendingHitboxToggle,
       startMatchPressed: this.pendingStart,
       escapePressed: this.pendingEscape,
+      pausePressed: this.pendingPause,
       selectedMode: this.pendingMode
     };
     this.pendingAttack = null;
     this.pendingHitboxToggle = false;
     this.pendingStart = false;
     this.pendingEscape = false;
+    this.pendingPause = false;
     this.pendingMode = null;
     return result;
   }
+
+  public releaseInputs(): void { this.releaseAll(); }
 
   private handleKeyDown(event: KeyboardEvent): void {
     if (event.repeat) return;
@@ -112,6 +119,7 @@ export class PlayerController {
     this.pendingHitboxToggle = false;
     this.pendingStart = false;
     this.pendingEscape = false;
+    this.pendingPause = false;
     this.pendingMode = null;
     this.hitboxKeyLatched = false;
     this.blockKeyHeld = false;

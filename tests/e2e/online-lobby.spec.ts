@@ -1,8 +1,11 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
+test.setTimeout(120_000);
+
 async function enterOnlineLobby(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.locator('canvas')).toHaveAttribute('data-match-state', 'READY');
+  await expect(page.locator('canvas')).toHaveAttribute('data-game-ready', 'true', { timeout: 60_000 });
+  await expect(page.locator('canvas')).toHaveAttribute('data-match-state', 'READY', { timeout: 60_000 });
   await page.keyboard.press('3');
   await expect(page.getByRole('dialog', { name: 'Private Match Lobby' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveAttribute('data-game-mode', 'ONLINE_TWO_PLAYER');
@@ -13,7 +16,7 @@ async function contextPage(browser: Browser): Promise<{ context: BrowserContext;
   return { context, page: await context.newPage() };
 }
 
-test('two independent browser contexts share a private lobby and match-ready handshake', async ({ browser }) => {
+test('two independent browser contexts launch and synchronize an authoritative match', async ({ browser }) => {
   const first = await contextPage(browser);
   const second = await contextPage(browser);
   const third = await contextPage(browser);
@@ -53,19 +56,88 @@ test('two independent browser contexts share a private lobby and match-ready han
     await expect(second.page.getByTestId('player-1-status')).toContainText('ready');
 
     await second.page.getByRole('button', { name: 'Ready', exact: true }).click();
-    await expect(first.page.getByTestId('match-ready')).toBeVisible();
-    await expect(second.page.getByTestId('match-ready')).toBeVisible();
-    await expect(first.page.getByTestId('room-status')).toHaveText('MATCH_STARTING');
-    await expect(second.page.getByTestId('room-status')).toHaveText('MATCH_STARTING');
-    await expect(first.page.locator('canvas')).toHaveAttribute('data-match-state', 'READY');
-    await expect(second.page.locator('canvas')).toHaveAttribute('data-match-state', 'READY');
+    await expect(first.page.locator('canvas')).toHaveAttribute('data-match-state', 'COUNTDOWN');
+    await expect(second.page.locator('canvas')).toHaveAttribute('data-match-state', 'COUNTDOWN');
+    await expect(first.page.locator('canvas')).toHaveAttribute('data-game-mode', 'ONLINE_TWO_PLAYER');
+    await expect(second.page.locator('canvas')).toHaveAttribute('data-game-mode', 'ONLINE_TWO_PLAYER');
+    await expect(first.page.locator('canvas')).toHaveAttribute('data-match-state', 'FIGHTING', { timeout: 5000 });
+    await expect(second.page.locator('canvas')).toHaveAttribute('data-match-state', 'FIGHTING', { timeout: 5000 });
 
-    await second.page.getByRole('button', { name: 'Leave Room' }).click();
-    await expect(first.page.getByTestId('player-2-status')).toHaveText('Player 2: waiting');
-    await expect(first.page.getByTestId('room-status')).toHaveText('WAITING_FOR_PLAYER');
-    await first.page.getByRole('button', { name: 'Back to Modes' }).click();
-    await expect(first.page.getByRole('dialog', { name: 'Private Match Lobby' })).toBeHidden();
-    await expect(first.page.locator('canvas')).toHaveAttribute('data-game-mode', 'SINGLE_PLAYER');
+    const firstCanvas = first.page.locator('canvas');
+    const secondCanvas = second.page.locator('canvas');
+    const initialX = Number(await firstCanvas.getAttribute('data-player-x'));
+    await first.page.keyboard.down('d');
+    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-player-x'))).toBeGreaterThan(initialX + 100);
+    await first.page.keyboard.up('d');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-player-x'))).toBeGreaterThan(initialX + 80);
+
+    await first.page.keyboard.press('w');
+    await expect(firstCanvas).toHaveAttribute('data-player-grounded', 'false');
+    await expect(secondCanvas).toHaveAttribute('data-player-grounded', 'false');
+    await expect(firstCanvas).toHaveAttribute('data-player-grounded', 'true', { timeout: 2000 });
+    await first.page.keyboard.down('s');
+    await expect(firstCanvas).toHaveAttribute('data-player-state', 'crouching');
+    await expect(secondCanvas).toHaveAttribute('data-player-state', 'crouching');
+    await first.page.keyboard.up('s');
+
+    await first.page.keyboard.down('d');
+    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-player-x'))).toBeGreaterThan(700);
+    await first.page.keyboard.up('d');
+    await second.page.keyboard.down('a');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-x')) - Number(await firstCanvas.getAttribute('data-player-x'))).toBeLessThanOrEqual(104);
+    await second.page.keyboard.up('a');
+    await second.page.waitForTimeout(150);
+    const playerTwoHealthBefore = Number(await firstCanvas.getAttribute('data-opponent-health'));
+    const playerTwoXBeforeAttack = Number(await firstCanvas.getAttribute('data-opponent-x'));
+    await first.page.keyboard.press('j');
+    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-opponent-health'))).toBeLessThan(playerTwoHealthBefore, { timeout: 3000 });
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-health'))).toBe(Number(await secondCanvas.getAttribute('data-opponent-health')));
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-x'))).toBeGreaterThan(playerTwoXBeforeAttack + 10);
+
+    await second.page.waitForTimeout(600);
+    await second.page.keyboard.press('j');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-player-health'))).toBeLessThan(100, { timeout: 3000 });
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-player-health'))).toBe(Number(await secondCanvas.getAttribute('data-player-health')));
+    await first.page.keyboard.down('l');
+    await expect(firstCanvas).toHaveAttribute('data-player-state', 'blocking');
+    await second.page.keyboard.down('a');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-x')) - Number(await firstCanvas.getAttribute('data-player-x'))).toBeLessThanOrEqual(104);
+    await second.page.keyboard.up('a');
+    const blockedHealthBefore = Number(await firstCanvas.getAttribute('data-player-health'));
+    await second.page.keyboard.press('k');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-player-health'))).toBeLessThan(blockedHealthBefore, { timeout: 3000 });
+    expect(blockedHealthBefore - Number(await firstCanvas.getAttribute('data-player-health'))).toBe(3);
+    await first.page.keyboard.up('l');
+
+    let previousHealth = Number(await firstCanvas.getAttribute('data-opponent-health'));
+    for (let hit = 0; hit < 5; hit += 1) {
+      await first.page.waitForTimeout(1450);
+      const gap = Number(await firstCanvas.getAttribute('data-opponent-x')) - Number(await firstCanvas.getAttribute('data-player-x'));
+      if (gap > 205) {
+        await first.page.keyboard.down('d');
+        await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-x')) - Number(await firstCanvas.getAttribute('data-player-x'))).toBeLessThanOrEqual(200);
+        await first.page.keyboard.up('d');
+        await first.page.waitForTimeout(150);
+      }
+      await first.page.keyboard.press('o');
+      await expect.poll(async () => Number(await secondCanvas.getAttribute('data-opponent-health'))).toBeLessThan(previousHealth, { timeout: 3000 });
+      previousHealth = Number(await secondCanvas.getAttribute('data-opponent-health'));
+    }
+    await expect(firstCanvas).toHaveAttribute('data-match-state', 'PLAYER_WON', { timeout: 3000 });
+    await expect(secondCanvas).toHaveAttribute('data-match-state', 'PLAYER_WON', { timeout: 3000 });
+    await expect(first.page.getByRole('dialog', { name: 'SPOONTAIL WINS' })).toBeVisible();
+    await expect(second.page.getByRole('dialog', { name: 'SPOONTAIL WINS' })).toBeVisible();
+
+    await first.page.getByRole('button', { name: 'Request Rematch' }).click();
+    await expect(second.page.getByText('Opponent requested a rematch.')).toBeVisible();
+    await first.page.getByRole('button', { name: 'Cancel request' }).click();
+    await expect(first.page.getByRole('button', { name: 'Request Rematch' })).toBeVisible();
+    await first.page.getByRole('button', { name: 'Request Rematch' }).click();
+    await second.page.getByRole('button', { name: 'Request Rematch' }).click();
+    await expect(firstCanvas).toHaveAttribute('data-match-state', 'COUNTDOWN', { timeout: 3000 });
+    await expect(secondCanvas).toHaveAttribute('data-match-state', 'COUNTDOWN', { timeout: 3000 });
+    await expect(firstCanvas).toHaveAttribute('data-player-health', '100');
+    await expect(firstCanvas).toHaveAttribute('data-opponent-health', '100');
   } finally {
     await Promise.all([first.context.close(), second.context.close(), third.context.close()]);
   }

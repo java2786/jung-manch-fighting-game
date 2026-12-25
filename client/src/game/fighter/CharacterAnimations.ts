@@ -17,7 +17,7 @@ export function loadCharacterMetadata(scene: Phaser.Scene, characterId: string):
 
 export function registerCharacterAnimations(scene: Phaser.Scene, characterId: string, metadata: CharacterMetadata | null): void {
   if (!metadata) return;
-  const sourceIds = ['idle', 'walk', 'jump', 'crouch', 'block', 'light-punch', 'heavy-punch', 'light-kick', 'heavy-kick', 'special', 'hit'];
+  const sourceIds = ['idle', 'walk', 'jump', 'crouch', 'block', 'light-punch', 'heavy-punch', 'light-kick', 'heavy-kick', 'special', 'hit', 'victory', 'defeat'];
   for (const sourceId of sourceIds) {
     const definition = metadata.animations.find((animation) => animation.id === sourceId);
     if (!definition || definition.frames.length === 0) continue;
@@ -32,13 +32,13 @@ export function registerCharacterAnimations(scene: Phaser.Scene, characterId: st
   }
 }
 
-export function animationKey(characterId: string, state: FighterState, attackId?: string): string {
-  const sourceAnimation = attackId ?? ANIMATION_BY_STATE[state] ?? 'idle';
+export function animationKey(characterId: string, state: FighterState, attackId?: string, poseOverride?: string): string {
+  const sourceAnimation = poseOverride ?? attackId ?? ANIMATION_BY_STATE[state] ?? 'idle';
   return `${characterId}-${sourceAnimation}`;
 }
 
-export function playFighterAnimation(sprite: Phaser.GameObjects.Sprite, characterId: string, state: FighterState, attackId?: string): void {
-  const key = animationKey(characterId, state, attackId);
+export function playFighterAnimation(sprite: Phaser.GameObjects.Sprite, characterId: string, state: FighterState, attackId?: string, poseOverride?: string): void {
+  const key = animationKey(characterId, state, attackId, poseOverride);
   if (sprite.anims.currentAnim?.key !== key && sprite.scene.anims.exists(key)) sprite.play(key);
 }
 

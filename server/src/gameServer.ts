@@ -9,6 +9,9 @@ export interface GameServerConfig {
   host: string;
   allowedOrigins: readonly string[];
   roomIdleTimeoutMs?: number;
+  simulationTickRate?: number;
+  matchDurationSeconds?: number;
+  countdownSeconds?: number;
 }
 
 export interface RunningGameServer {
@@ -58,7 +61,12 @@ export function createGameServer(config: GameServerConfig, serverOptions: Omit<S
   };
 
   const gameServer = new Server({ ...serverOptions, transport, greet: false });
-  gameServer.define(PRIVATE_ROOM_NAME, PrivateDuelRoom, { idleTimeoutMs: config.roomIdleTimeoutMs });
+  gameServer.define(PRIVATE_ROOM_NAME, PrivateDuelRoom, {
+    idleTimeoutMs: config.roomIdleTimeoutMs,
+    simulationTickRate: config.simulationTickRate,
+    matchDurationSeconds: config.matchDurationSeconds,
+    countdownSeconds: config.countdownSeconds
+  });
   let isClosed = false;
   return {
     gameServer,
@@ -76,7 +84,16 @@ export function readServerConfig(environment: NodeJS.ProcessEnv = process.env): 
     throw new Error('PORT must be an integer between 1 and 65535 (0 is reserved for tests).');
   }
   const host = environment.HOST ?? '0.0.0.0';
+  const simulationTickRate = parseRange(environment.SIMULATION_TICK_RATE, 60, 20, 120);
+  const matchDurationSeconds = parseRange(environment.MATCH_DURATION_SECONDS, 90, 1, 300);
+  const countdownSeconds = parseRange(environment.MATCH_COUNTDOWN_SECONDS, 3, 1, 10);
   const allowedOrigins = (environment.ALLOWED_ORIGINS ?? 'http://127.0.0.1:5173,http://localhost:5173')
     .split(',').map((origin) => origin.trim()).filter(Boolean);
-  return { port, host, allowedOrigins };
+  return { port, host, allowedOrigins, simulationTickRate, matchDurationSeconds, countdownSeconds };
+}
+
+function parseRange(value: string | undefined, fallback: number, minimum: number, maximum: number): number {
+  if (value === undefined || value.trim() === '') return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
 }

@@ -6,7 +6,9 @@ import { Combatant } from '../combat/Combatant';
 import { CombatEngine, type HitEvent } from '../combat/CombatEngine';
 import type { AttackId } from '../combat/AttackDefinitions';
 import { AIController, DEFAULT_AI_CONFIG, type AIState } from '../ai/AIController';
-import { MatchManager, type MatchState } from '../match/MatchManager';
+import { MatchManager, DEFAULT_MATCH_CONFIG, type MatchState } from '../match/MatchManager';
+import type { Room } from 'colyseus.js';
+import { OnlineLobbyState, type OnlineInput, type PlayerSlot } from '@jung-manch/shared';
 
 type CombatantSnapshot = { fighter: FighterSnapshot; health: number; state: string; attack: AttackId | null; phase: string | null; cooldowns: Record<AttackId, number> };
 type GameApi = {
@@ -56,6 +58,19 @@ export class FightingScene extends Phaser.Scene {
   private lastHits: HitEvent[] = [];
   private readonly scaleFactor = 2.15;
   private aiRandomSeed = 0x4a554e47;
+  private onlineRoom: Room<OnlineLobbyState> | null = null;
+  private onlineSlot: PlayerSlot | null = null;
+  private inputSequence = 0;
+  private lastInputSentAt = 0;
+  private pendingOnlineJump = false;
+  private pendingOnlineAttack: AttackId | null = null;
+  private remoteTarget: [number, number, number, number] | null = null;
+  private netUpdateCount = 0;
+  private netLastUpdateAt = 0;
+  private netLatencyMs = -1;
+  private netDebug = new URLSearchParams(window.location.search).has('netdebug');
+  private paused = false;
+  private lastResultKey = '';
 
   public constructor() { super('FightingScene'); }
 
@@ -107,7 +122,22 @@ export class FightingScene extends Phaser.Scene {
     this.controller = new PlayerController(this);
     this.playerTwoController = new PlayerController(this, PLAYER_2_MAPPING, false);
     this.game.events.on('online-lobby:closed', this.handleOnlineLobbyClosed, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off('online-lobby:closed', this.handleOnlineLobbyClosed, this));
+    this.game.events.on('online-match:connected', this.connectOnlineMatch, this);
+    this.game.events.on('menu:play', this.handleMenuPlay, this);
+    this.game.events.on('menu:select-mode', this.handleMenuModeSelect, this);
+    this.game.events.on('menu:return', this.returnToMenu, this);
+    this.game.events.on('pause:resume', this.resumeLocalMatch, this);
+    this.game.events.on('menu:rematch', this.handleRematchAction, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off('online-lobby:closed', this.handleOnlineLobbyClosed, this);
+      this.game.events.off('online-match:connected', this.connectOnlineMatch, this);
+      this.game.events.off('menu:play', this.handleMenuPlay, this);
+      this.game.events.off('menu:select-mode', this.handleMenuModeSelect, this);
+      this.game.events.off('menu:return', this.returnToMenu, this);
+      this.game.events.off('pause:resume', this.resumeLocalMatch, this);
+      this.game.events.off('menu:rematch', this.handleRematchAction, this);
+      void this.onlineRoom?.leave();
+    });
 
     const api: GameApi = {
       getState: () => ({ player: this.snapshot(this.player), opponent: this.snapshot(this.opponent), hits: [...this.lastHits], matchState: this.match.state, timeRemainingSeconds: this.match.timeRemainingSeconds, countdownRemainingSeconds: this.match.countdownRemainingSeconds, aiState: this.ai.state, mode: this.mode }),
@@ -125,12 +155,15 @@ export class FightingScene extends Phaser.Scene {
       setRemainingTimeForTesting: (seconds) => { if (this.match.state === 'FIGHTING') this.match.timeRemainingSeconds = Math.max(0, seconds); },
       setHealthForTesting: (fighter, health) => { (fighter === 'player' ? this.player : this.opponent).health = Math.max(0, Math.min(100, health)); }
     };
+    this.game.canvas.tabIndex = 0;
     Object.assign(window, { __jungManchGame: api });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => delete (window as Window & { __jungManchGame?: GameApi }).__jungManchGame);
     this.game.canvas.dataset.fightingEnvironmentReady = 'true';
     this.game.canvas.dataset.playerRendered = 'true';
     this.game.canvas.dataset.opponentRendered = 'true';
     this.updatePresentation();
+    this.game.canvas.dataset.gameReady = 'true';
+    this.game.events.emit('game:ready');
   }
 
   public override update(_time: number, delta: number): void {
@@ -138,10 +171,17 @@ export class FightingScene extends Phaser.Scene {
     const playerTwoInput = this.playerTwoController.read();
     if (input.toggleHitboxes) this.showHitboxes = !this.showHitboxes;
     if (this.onlineLobbyOpen) return;
+    if (this.onlineRoom) {
+      this.sendOnlineInput(input, _time);
+      this.interpolateOnline(delta);
+      this.updatePresentation();
+      return;
+    }
     const dt = delta / 1000;
     if (this.match.state === 'READY' && input.selectedMode) {
       this.setMode(input.selectedMode);
       if (input.selectedMode === 'ONLINE_TWO_PLAYER') {
+        this.game.events.emit('menu:hide');
         this.onlineLobbyOpen = true;
         this.game.events.emit('online-lobby:opened');
         this.updatePresentation();
@@ -150,12 +190,26 @@ export class FightingScene extends Phaser.Scene {
     }
     if (input.escapePressed) {
       this.resetMatch();
+      this.paused = false;
+      this.game.events.emit('menu:show');
       this.updatePresentation();
       return;
     }
+    if (input.pausePressed && this.mode !== 'ONLINE_TWO_PLAYER' && (this.match.state === 'COUNTDOWN' || this.match.state === 'FIGHTING')) {
+      this.paused = !this.paused;
+      this.game.events.emit(this.paused ? 'menu:pause' : 'menu:pause-hide');
+      if (this.paused) {
+        this.controller.releaseInputs();
+        this.playerTwoController.releaseInputs();
+        this.scene.pause();
+      }
+    }
+    if (this.paused) { this.updatePresentation(); return; }
     if (input.startMatchPressed) {
       if (RESULT_STATES.includes(this.match.state)) this.resetMatch();
-      if (this.match.state === 'READY' && this.mode !== 'ONLINE_TWO_PLAYER') this.match.start();
+      if (this.match.state === 'READY' && this.mode !== 'ONLINE_TWO_PLAYER') {
+        this.match.start(); this.game.events.emit('menu:hide'); this.game.events.emit('audio:play', 'countdown');
+      }
     }
 
     if (this.match.state === 'COUNTDOWN') {
@@ -185,7 +239,10 @@ export class FightingScene extends Phaser.Scene {
     this.enforceSeparation();
 
     const frameHits = this.combatEngine.updatePair(this.player, this.opponent, dt);
-    if (frameHits.length > 0) this.lastHits.push(...frameHits);
+    if (frameHits.length > 0) {
+      this.lastHits.push(...frameHits);
+      for (const hit of frameHits) this.game.events.emit('audio:play', hit.attackId === 'special' ? 'special' : hit.blocked ? 'block' : 'hit');
+    }
     this.match.update(dt, this.player.health, this.opponent.health);
     this.updatePresentation();
   }
@@ -223,6 +280,62 @@ export class FightingScene extends Phaser.Scene {
     this.updatePresentation();
   }
 
+  private handleMenuPlay(mode: GameMode): void {
+    this.game.canvas.focus();
+    if (mode === 'ONLINE_TWO_PLAYER') {
+      this.setMode(mode); this.game.events.emit('menu:hide'); this.onlineLobbyOpen = true; this.game.events.emit('online-lobby:opened'); return;
+    }
+    this.setMode(mode);
+    if (this.match.state === 'READY' && this.match.start()) {
+      this.paused = false; this.lastResultKey = '';
+      this.game.events.emit('menu:hide'); this.game.events.emit('audio:play', 'countdown');
+      this.updatePresentation();
+    }
+  }
+
+  private handleMenuModeSelect(mode: GameMode): void {
+    if (this.match.state !== 'READY') return;
+    this.setMode(mode);
+    this.game.events.emit('menu:hide');
+    this.game.canvas.focus();
+    if (mode === 'ONLINE_TWO_PLAYER') {
+      this.onlineLobbyOpen = true;
+      this.game.events.emit('online-lobby:opened');
+    }
+    this.updatePresentation();
+  }
+
+  private returnToMenu(): void {
+    this.game.events.emit('menu:hide');
+    if (this.onlineRoom) { void this.onlineRoom.leave(); return; }
+    if (this.scene.isPaused()) this.scene.resume();
+    this.controller.releaseInputs();
+    this.playerTwoController.releaseInputs();
+    this.resetMatch(); this.paused = false; this.lastResultKey = '';
+    this.game.events.emit('menu:show'); this.updatePresentation();
+  }
+
+  private resumeLocalMatch(): void {
+    if (!this.paused || !this.scene.isPaused()) return;
+    this.paused = false;
+    this.controller.releaseInputs();
+    this.playerTwoController.releaseInputs();
+    this.game.events.emit('menu:pause-hide');
+    this.scene.resume();
+    this.game.canvas.focus();
+  }
+
+  private handleRematchAction(request: boolean): void {
+    if (this.onlineRoom && this.onlineSlot) {
+      this.onlineRoom.send('match:rematch', { request });
+      return;
+    }
+    if (!request || !RESULT_STATES.includes(this.match.state)) return;
+    this.resetMatch(); this.paused = false; this.lastResultKey = '';
+    if (this.match.start()) { this.game.events.emit('menu:hide'); this.game.events.emit('audio:play', 'countdown'); }
+    this.updatePresentation();
+  }
+
   private updatePresentation(): void {
     this.syncSprite(this.playerSprite, this.player, 'spoontail');
     this.syncSprite(this.opponentSprite, this.opponent, 'kettleronin');
@@ -230,15 +343,19 @@ export class FightingScene extends Phaser.Scene {
     this.drawHitboxes();
     this.timerText.setText(String(Math.ceil(this.match.timeRemainingSeconds)));
     this.stateText.setText(`MATCH ${this.match.state}  •  ${this.mode === 'SINGLE_PLAYER' ? `AI ${this.ai.state}` : 'LOCAL TWO PLAYER'}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`);
+    if (this.onlineRoom?.state.matchPhase === 'PLAYER_DISCONNECTED') this.stateText.setText('OPPONENT DISCONNECTED · WAITING FOR RECONNECT');
+    if (this.onlineRoom && this.netDebug) this.stateText.setText(`NET ${this.onlineRoom.connection.isOpen ? 'CONNECTED' : 'LOST'}  •  ROOM ${this.onlineRoom.roomId}  •  P${this.onlineSlot}  •  RTT ${this.netLatencyMs < 0 ? '—' : `${Math.round(this.netLatencyMs)}ms`}  •  UPDATES ${this.netUpdateCount}  •  LAST ${Math.round(performance.now() - this.netLastUpdateAt)}ms`);
     this.opponentLabel.setText(this.mode === 'SINGLE_PLAYER' ? 'COMPUTER' : this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2' : 'REMOTE PLAYER');
     this.controlsText.setText(this.mode === 'SINGLE_PLAYER'
       ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK  H HITBOXES\nREADY: 1 SINGLE PLAYER  •  2 LOCAL TWO PLAYER  •  3 ONLINE  •  ENTER START'
       : this.mode === 'LOCAL_TWO_PLAYER'
         ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  ←/→ MOVE  ↑ JUMP  ↓ CROUCH  NUM 1/2 PUNCH  NUM 4/5 KICK  NUM 6 SPECIAL  RSHIFT BLOCK  •  H HITBOXES'
-        : 'ONLINE TWO PLAYER  •  CREATE OR JOIN A PRIVATE ROOM IN THE LOBBY');
+        : this.onlineRoom ? `ONLINE PLAYER ${this.onlineSlot}  •  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK` : 'ONLINE TWO PLAYER  •  CREATE OR JOIN A PRIVATE ROOM IN THE LOBBY');
+    if (this.mode === 'ONLINE_TWO_PLAYER' && this.onlineRoom) this.controlsText.setText(`ONLINE PLAYER ${this.onlineSlot}  •  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nOnline match cannot be paused locally · Escape leaves the room`);
     this.updateOverlay();
     const canvas = this.game.canvas;
     canvas.dataset.matchState = this.match.state;
+    canvas.dataset.matchPaused = String(this.paused);
     canvas.dataset.matchTime = String(Math.ceil(this.match.timeRemainingSeconds));
     canvas.dataset.countdown = String(Math.ceil(this.match.countdownRemainingSeconds));
     canvas.dataset.playerState = this.player.state;
@@ -259,6 +376,69 @@ export class FightingScene extends Phaser.Scene {
     canvas.dataset.playerAnimation = this.playerSprite?.anims.currentAnim?.key ?? 'none';
     canvas.dataset.opponentAnimation = this.opponentSprite?.anims.currentAnim?.key ?? 'none';
     canvas.dataset.hitboxesVisible = String(this.showHitboxes);
+    if (RESULT_STATES.includes(this.match.state)) this.presentResult();
+    if (this.onlineRoom && RESULT_STATES.includes(this.match.state)) {
+      const slot = this.onlineSlot!;
+      this.game.events.emit('menu:rematch-status', slot === 1 ? this.onlineRoom.state.player1RematchRequested : this.onlineRoom.state.player2RematchRequested, slot === 1 ? this.onlineRoom.state.player2RematchRequested : this.onlineRoom.state.player1RematchRequested);
+    }
+  }
+
+  private presentResult(): void {
+    const key = `${this.match.state}:${this.player.health}:${this.opponent.health}`;
+    if (key === this.lastResultKey) return;
+    this.lastResultKey = key;
+    const winner = this.match.state === 'PLAYER_WON' ? (this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 1 WINS' : 'SPOONTAIL WINS') : this.match.state === 'OPPONENT_WON' ? (this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2 WINS' : 'KETTLERONIN WINS') : this.onlineRoom?.state.matchPhase === 'MATCH_ABANDONED' ? 'MATCH ABANDONED' : 'DRAW';
+    this.game.events.emit('menu:result', { title: winner, player1Health: this.player.health, player2Health: this.opponent.health, duration: DEFAULT_MATCH_CONFIG.durationSeconds - this.match.timeRemainingSeconds, online: Boolean(this.onlineRoom), slot: this.onlineSlot });
+    this.game.events.emit('audio:play', 'victory');
+  }
+
+  private connectOnlineMatch(room: Room<OnlineLobbyState>, slot: PlayerSlot): void {
+    this.onlineRoom = room; this.onlineSlot = slot; this.inputSequence = 0; this.mode = 'ONLINE_TWO_PLAYER'; this.onlineLobbyOpen = false;
+    room.onStateChange((state) => {
+      const source = state.fighter1; const target = state.fighter2;
+      this.applyOnlineFighter(this.player, source); this.applyOnlineFighter(this.opponent, target);
+      this.remoteTarget = [source.x, source.y, target.x, target.y];
+      this.match.timeRemainingSeconds = state.timerSeconds; this.match.countdownRemainingSeconds = state.countdownSeconds;
+      const wasResult = RESULT_STATES.includes(this.match.state);
+      this.match.state = state.matchPhase === 'COUNTDOWN' ? 'COUNTDOWN' : state.matchPhase === 'FIGHTING' || state.matchPhase === 'PLAYER_DISCONNECTED' ? 'FIGHTING' : state.matchPhase === 'PLAYER_1_WON' ? 'PLAYER_WON' : state.matchPhase === 'PLAYER_2_WON' ? 'OPPONENT_WON' : state.matchPhase === 'DRAW' || state.matchPhase === 'MATCH_ABANDONED' ? 'DRAW' : 'READY';
+      if (wasResult && state.matchPhase === 'COUNTDOWN') { this.lastResultKey = ''; this.game.events.emit('menu:hide'); this.game.events.emit('audio:play', 'countdown'); }
+      this.netUpdateCount += 1; this.netLastUpdateAt = performance.now(); this.updatePresentation();
+    });
+    room.onMessage<{ sentAt: number }>('net:pong', (message) => { this.netLatencyMs = Math.max(0, performance.now() - message.sentAt); });
+    room.onLeave(() => { this.onlineRoom = null; this.onlineSlot = null; this.remoteTarget = null; this.match.state = 'READY'; this.mode = 'SINGLE_PLAYER'; this.lastResultKey = ''; this.game.events.emit('menu:show'); this.updatePresentation(); });
+    this.stateText.setText(`ONLINE MATCH  •  PLAYER ${slot}`);
+  }
+
+  private applyOnlineFighter(combatant: Combatant, source: OnlineLobbyState['fighter1']): void {
+    combatant.fighter.velocityY = source.velocityY;
+    combatant.fighter.grounded = source.grounded; combatant.fighter.facing = source.facing as 'left' | 'right';
+    combatant.fighter.state = source.movementState as typeof combatant.fighter.state;
+    combatant.health = source.health;
+    combatant.currentAttack = (source.attack || null) as AttackId | null;
+    combatant.attackPhase = (source.attackPhase || null) as typeof combatant.attackPhase;
+  }
+
+  private sendOnlineInput(input: ReturnType<PlayerController['read']>, now: number): void {
+    const room = this.onlineRoom;
+    if (!room) return;
+    if (input.escapePressed) { void room.leave(); return; }
+    this.pendingOnlineJump ||= input.jumpPressed;
+    this.pendingOnlineAttack ??= input.attackPressed;
+    if (now - this.lastInputSentAt < 50) return;
+    if (room.state.matchPhase !== 'COUNTDOWN' && room.state.matchPhase !== 'FIGHTING') return;
+    this.lastInputSentAt = now;
+    const payload: OnlineInput = { sequence: ++this.inputSequence, horizontal: input.horizontal, jumpPressed: this.pendingOnlineJump, crouchHeld: input.crouchHeld, blockHeld: input.blockHeld, attack: this.pendingOnlineAttack ?? '' };
+    this.pendingOnlineJump = false; this.pendingOnlineAttack = null;
+    room.send('player:input', payload);
+    if (this.netDebug && this.inputSequence % 20 === 0) room.send('net:ping', { sentAt: performance.now() });
+  }
+
+  private interpolateOnline(delta: number): void {
+    if (!this.remoteTarget) return;
+    const factor = Math.min(1, Math.max(0, delta / 70));
+    const [px, py, ox, oy] = this.remoteTarget;
+    this.player.fighter.x += (px - this.player.fighter.x) * factor; this.player.fighter.y += (py - this.player.fighter.y) * factor;
+    this.opponent.fighter.x += (ox - this.opponent.fighter.x) * factor; this.opponent.fighter.y += (oy - this.opponent.fighter.y) * factor;
   }
 
   private drawHealthBars(): void {
@@ -288,7 +468,10 @@ export class FightingScene extends Phaser.Scene {
 
   private syncSprite(sprite: Phaser.GameObjects.Sprite, combatant: Combatant, characterId: string): void {
     sprite.setPosition(combatant.fighter.x, combatant.fighter.y).setFlipX(combatant.fighter.facing === 'left');
-    playFighterAnimation(sprite, characterId, combatant.fighter.state, combatant.attackDefinition?.animation);
+    const outcomePose = RESULT_STATES.includes(this.match.state)
+      ? (this.match.state === 'DRAW' ? undefined : (this.match.state === 'PLAYER_WON') === (combatant === this.player) ? 'victory' : 'defeat')
+      : undefined;
+    playFighterAnimation(sprite, characterId, combatant.fighter.state, combatant.attackDefinition?.animation, outcomePose);
   }
 
   private drawHitboxes(): void {

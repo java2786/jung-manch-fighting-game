@@ -30,7 +30,7 @@ export class OnlineLobbyView {
   private isLeaving = false;
   private connectionState = 'Not connected';
 
-  public constructor(private readonly root: HTMLElement, private readonly onBack: () => void) {
+  public constructor(private readonly root: HTMLElement, private readonly onBack: () => void, private readonly onMatch: (room: Room<OnlineLobbyState>, slot: PlayerSlot) => void) {
     root.innerHTML = `
       <section class="online-lobby-card" role="dialog" aria-modal="true" aria-labelledby="online-lobby-title">
         <header><p class="lobby-kicker">JUNG MANCH / ONLINE</p><h1 id="online-lobby-title">Private Match Lobby</h1><p>Connect two players before the online match stage.</p></header>
@@ -174,6 +174,10 @@ export class OnlineLobbyView {
   }
 
   private renderState(state: OnlineLobbyState): void {
+    if (state.matchPhase !== 'LOBBY' && this.room && this.playerSlot && state.matchPhase !== 'PLAYER_DISCONNECTED') {
+      const room = this.room; const slot = this.playerSlot;
+      this.room = null; this.hide(); this.onMatch(room, slot); return;
+    }
     this.elements.code.textContent = state.roomCode || '------';
     this.elements.lobbyStatus.textContent = state.status;
     this.elements.player1.textContent = `Player 1: ${state.player1Connected ? state.player1Ready ? 'connected · ready' : 'connected · not ready' : 'waiting'}`;

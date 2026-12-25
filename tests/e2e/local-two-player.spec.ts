@@ -167,6 +167,7 @@ test('timeout compares health and equal health is a draw; switching to single pl
   await page.evaluate(() => (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame?.setRemainingTimeForTesting(0));
   await expect(canvas).toHaveAttribute('data-match-state', 'DRAW');
   await page.keyboard.press('Escape');
+  await expect(canvas).toHaveAttribute('data-match-state', 'READY');
   await page.keyboard.press('Enter');
   await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');
   await page.evaluate(() => {
