@@ -30,7 +30,7 @@ export class OnlineLobbyView {
   private isLeaving = false;
   private connectionState = 'Not connected';
 
-  public constructor(private readonly root: HTMLElement, private readonly onBack: () => void, private readonly onMatch: (room: Room<OnlineLobbyState>, slot: PlayerSlot) => void) {
+  public constructor(private readonly root: HTMLElement, private readonly onBack: () => void, private readonly onMatch: (room: Room<OnlineLobbyState>, slot: PlayerSlot) => void, private readonly playUiCue: (cue: 'menuClick' | 'confirm') => void = () => undefined) {
     root.innerHTML = `
       <section class="online-lobby-card" role="dialog" aria-modal="true" aria-labelledby="online-lobby-title">
         <header><p class="lobby-kicker">JUNG MANCH / ONLINE</p><h1 id="online-lobby-title">Private Match Lobby</h1><p>Connect two players before the online match stage.</p></header>
@@ -54,11 +54,11 @@ export class OnlineLobbyView {
     this.elements.roomCodeInput.addEventListener('input', () => {
       this.elements.roomCodeInput.value = this.elements.roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     });
-    this.elements.createButton.addEventListener('click', () => { void this.createRoom(); });
-    this.elements.joinButton.addEventListener('click', () => { void this.joinRoom(); });
-    this.elements.readyButton.addEventListener('click', () => this.toggleReady());
-    this.elements.leaveButton.addEventListener('click', () => { void this.leaveRoom(); });
-    this.elements.backButton.addEventListener('click', () => { void this.backToModes(); });
+    this.elements.createButton.addEventListener('click', () => { this.playUiCue('confirm'); void this.createRoom(); });
+    this.elements.joinButton.addEventListener('click', () => { this.playUiCue('confirm'); void this.joinRoom(); });
+    this.elements.readyButton.addEventListener('click', () => { this.playUiCue('confirm'); this.toggleReady(); });
+    this.elements.leaveButton.addEventListener('click', () => { this.playUiCue('menuClick'); void this.leaveRoom(); });
+    this.elements.backButton.addEventListener('click', () => { this.playUiCue('menuClick'); void this.backToModes(); });
     this.hide();
   }
 
@@ -98,7 +98,9 @@ export class OnlineLobbyView {
       this.connectionState = 'Not connected';
       this.setBusy(false);
       this.render();
-      this.showError('Online rooms are not configured for this build. Set VITE_COLYSEUS_ENDPOINT and rebuild the client.');
+      this.showError(import.meta.env.PROD
+        ? 'Online rooms need a secure wss:// server URL in VITE_COLYSEUS_ENDPOINT. Configure it and rebuild the client.'
+        : 'Online rooms are not configured for this build. Set VITE_COLYSEUS_ENDPOINT and rebuild the client.');
       return;
     }
     try {
@@ -224,8 +226,15 @@ export class OnlineLobbyView {
 
   private getEndpoint(): string {
     const configured = (import.meta.env as ViteEnvironment).VITE_COLYSEUS_ENDPOINT?.trim();
-    if (configured) return configured;
-    return import.meta.env.DEV ? DEFAULT_DEVELOPMENT_ENDPOINT : '';
+    const endpoint = configured || (import.meta.env.DEV ? DEFAULT_DEVELOPMENT_ENDPOINT : '');
+    if (!endpoint) return '';
+    try {
+      const url = new URL(endpoint);
+      if (url.protocol !== 'ws:' && url.protocol !== 'wss:') return '';
+      if (import.meta.env.PROD && url.protocol !== 'wss:') return '';
+      if (window.location.protocol === 'https:' && url.protocol !== 'wss:') return '';
+      return endpoint;
+    } catch { return ''; }
   }
 
   private collectElements(root: HTMLElement): LobbyElements {

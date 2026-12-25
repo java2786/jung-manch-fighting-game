@@ -68,9 +68,12 @@ export class FightingScene extends Phaser.Scene {
   private netUpdateCount = 0;
   private netLastUpdateAt = 0;
   private netLatencyMs = -1;
-  private netDebug = new URLSearchParams(window.location.search).has('netdebug');
+  private netDebug = import.meta.env.DEV && new URLSearchParams(window.location.search).has('netdebug');
   private paused = false;
   private lastResultKey = '';
+  private playerWasBlocking = false;
+  private opponentWasBlocking = false;
+  private onlineWasBlocking = false;
 
   public constructor() { super('FightingScene'); }
 
@@ -156,8 +159,10 @@ export class FightingScene extends Phaser.Scene {
       setHealthForTesting: (fighter, health) => { (fighter === 'player' ? this.player : this.opponent).health = Math.max(0, Math.min(100, health)); }
     };
     this.game.canvas.tabIndex = 0;
-    Object.assign(window, { __jungManchGame: api });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => delete (window as Window & { __jungManchGame?: GameApi }).__jungManchGame);
+    if (import.meta.env.DEV) {
+      Object.assign(window, { __jungManchGame: api });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => delete (window as Window & { __jungManchGame?: GameApi }).__jungManchGame);
+    }
     this.game.canvas.dataset.fightingEnvironmentReady = 'true';
     this.game.canvas.dataset.playerRendered = 'true';
     this.game.canvas.dataset.opponentRendered = 'true';
@@ -169,7 +174,7 @@ export class FightingScene extends Phaser.Scene {
   public override update(_time: number, delta: number): void {
     const input = this.controller.read();
     const playerTwoInput = this.playerTwoController.read();
-    if (input.toggleHitboxes) this.showHitboxes = !this.showHitboxes;
+    if (import.meta.env.DEV && input.toggleHitboxes) this.showHitboxes = !this.showHitboxes;
     if (this.onlineLobbyOpen) return;
     if (this.onlineRoom) {
       this.sendOnlineInput(input, _time);
@@ -223,19 +228,31 @@ export class FightingScene extends Phaser.Scene {
     }
 
     this.player.setBlocking(input.blockHeld);
-    if (input.attackPressed) this.player.startAttack(input.attackPressed);
+    if (input.blockHeld && !this.playerWasBlocking) this.game.events.emit('audio:play', 'block');
+    this.playerWasBlocking = input.blockHeld;
+    if (input.attackPressed && this.player.startAttack(input.attackPressed)) this.playAttackCue(input.attackPressed);
     this.player.fighter.faceToward(this.opponent.fighter.x);
     let opponentInput: MovementInput = STILL;
     if (this.mode === 'LOCAL_TWO_PLAYER') {
       this.opponent.setBlocking(playerTwoInput.blockHeld);
-      if (playerTwoInput.attackPressed) this.opponent.startAttack(playerTwoInput.attackPressed);
+      if (playerTwoInput.blockHeld && !this.opponentWasBlocking) this.game.events.emit('audio:play', 'block');
+      this.opponentWasBlocking = playerTwoInput.blockHeld;
+      if (playerTwoInput.attackPressed && this.opponent.startAttack(playerTwoInput.attackPressed)) this.playAttackCue(playerTwoInput.attackPressed);
       this.opponent.fighter.faceToward(this.player.fighter.x);
       opponentInput = playerTwoInput;
     } else if (this.aiEnabled) {
+      const attackBeforeAIUpdate = this.opponent.currentAttack;
       opponentInput = this.ai.update(this.player, true, dt);
+      if (this.opponent.currentAttack && this.opponent.currentAttack !== attackBeforeAIUpdate) this.playAttackCue(this.opponent.currentAttack);
     }
+    const wasPlayerGrounded = this.player.fighter.grounded;
+    const wasOpponentGrounded = this.opponent.fighter.grounded;
+    if (input.jumpPressed && wasPlayerGrounded) this.game.events.emit('audio:play', 'jump');
+    if (this.mode === 'LOCAL_TWO_PLAYER' && playerTwoInput.jumpPressed && wasOpponentGrounded) this.game.events.emit('audio:play', 'jump');
     this.player.fighter.update(input, dt);
     this.opponent.fighter.update(opponentInput, dt);
+    if (!wasPlayerGrounded && this.player.fighter.grounded) this.game.events.emit('audio:play', 'land');
+    if (this.mode === 'LOCAL_TWO_PLAYER' && !wasOpponentGrounded && this.opponent.fighter.grounded) this.game.events.emit('audio:play', 'land');
     this.enforceSeparation();
 
     const frameHits = this.combatEngine.updatePair(this.player, this.opponent, dt);
@@ -389,7 +406,8 @@ export class FightingScene extends Phaser.Scene {
     this.lastResultKey = key;
     const winner = this.match.state === 'PLAYER_WON' ? (this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 1 WINS' : 'SPOONTAIL WINS') : this.match.state === 'OPPONENT_WON' ? (this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2 WINS' : 'KETTLERONIN WINS') : this.onlineRoom?.state.matchPhase === 'MATCH_ABANDONED' ? 'MATCH ABANDONED' : 'DRAW';
     this.game.events.emit('menu:result', { title: winner, player1Health: this.player.health, player2Health: this.opponent.health, duration: DEFAULT_MATCH_CONFIG.durationSeconds - this.match.timeRemainingSeconds, online: Boolean(this.onlineRoom), slot: this.onlineSlot });
-    this.game.events.emit('audio:play', 'victory');
+    if (this.player.health === 0 || this.opponent.health === 0) this.game.events.emit('audio:play', 'knockout');
+    this.game.events.emit('audio:play', this.match.state === 'PLAYER_WON' ? 'victory' : this.match.state === 'OPPONENT_WON' ? 'defeat' : 'knockout');
   }
 
   private connectOnlineMatch(room: Room<OnlineLobbyState>, slot: PlayerSlot): void {
@@ -424,6 +442,10 @@ export class FightingScene extends Phaser.Scene {
     if (input.escapePressed) { void room.leave(); return; }
     this.pendingOnlineJump ||= input.jumpPressed;
     this.pendingOnlineAttack ??= input.attackPressed;
+    if (input.jumpPressed) this.game.events.emit('audio:play', 'jump');
+    if (input.blockHeld && !this.onlineWasBlocking) this.game.events.emit('audio:play', 'block');
+    this.onlineWasBlocking = input.blockHeld;
+    if (input.attackPressed) this.playAttackCue(input.attackPressed);
     if (now - this.lastInputSentAt < 50) return;
     if (room.state.matchPhase !== 'COUNTDOWN' && room.state.matchPhase !== 'FIGHTING') return;
     this.lastInputSentAt = now;
@@ -431,6 +453,11 @@ export class FightingScene extends Phaser.Scene {
     this.pendingOnlineJump = false; this.pendingOnlineAttack = null;
     room.send('player:input', payload);
     if (this.netDebug && this.inputSequence % 20 === 0) room.send('net:ping', { sentAt: performance.now() });
+  }
+
+  private playAttackCue(id: AttackId): void {
+    const cue = id === 'special' ? 'special' : id === 'light-punch' ? 'lightAttack' : id === 'heavy-punch' ? 'heavyAttack' : id === 'light-kick' ? 'lightKick' : 'heavyKick';
+    this.game.events.emit('audio:play', cue);
   }
 
   private interpolateOnline(delta: number): void {

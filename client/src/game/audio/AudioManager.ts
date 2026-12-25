@@ -1,5 +1,7 @@
 import type { AudioCue } from './AudioSettings';
 import { AudioSettings } from './AudioSettings';
+import { play as plinkPlay, muted as plinkMuted, stopAll as plinkStopAll, unlockAudio } from 'plinkfx/core';
+import { block, click, confirm, countdown, enemyDie, gameOver, hit, hitHeavy, jump, land, punch, swordHit, victory, whoosh } from 'plinkfx/sounds';
 
 export interface AudioBackend {
   has(key: string): boolean;
@@ -12,6 +14,28 @@ export interface AudioPlayback {
   once?(event: 'complete', callback: () => void): unknown;
 }
 
+const PLINKFX_SOUNDS = {
+  menuClick: click, confirm, countdown, lightAttack: punch, heavyAttack: hitHeavy,
+  lightKick: whoosh, heavyKick: swordHit, jump, land, hit, block, special: swordHit,
+  knockout: enemyDie, victory, defeat: gameOver
+} as const;
+
+/** Adapts the small, selected plinkfx sound set to the game's audio boundary. */
+export class PlinkFxAudioBackend implements AudioBackend {
+  public has(key: string): boolean { return key in PLINKFX_SOUNDS; }
+
+  public play(key: string, options: { loop: boolean; volume: number }): AudioPlayback | null {
+    const sound = PLINKFX_SOUNDS[key as keyof typeof PLINKFX_SOUNDS];
+    if (!sound) return null;
+    const voice = plinkPlay(sound, { loop: options.loop, volume: options.volume, voices: 3 });
+    if (!voice) return null;
+    return {
+      stop: () => voice.stop(),
+      once: (_event, callback) => { voice.node.addEventListener('ended', callback, { once: true }); }
+    };
+  }
+}
+
 /** Centralizes mix preferences and makes missing optional sounds a safe no-op. */
 export class AudioManager {
   private readonly stopListening: () => void;
@@ -20,7 +44,10 @@ export class AudioManager {
 
   public constructor(private readonly backend: AudioBackend, private readonly settings: AudioSettings, private readonly assets: Partial<Record<AudioCue, string>> = {}) {
     this.stopListening = settings.subscribe((preferences) => {
-      try { this.music?.setVolume?.(preferences.muted ? 0 : preferences.musicVolume); } catch { /* Keep UI settings safe if a browser audio device is unavailable. */ }
+      try {
+        plinkMuted(preferences.muted);
+        this.music?.setVolume?.(preferences.muted ? 0 : preferences.musicVolume);
+      } catch { /* Keep UI settings safe if a browser audio device is unavailable. */ }
     });
   }
 
@@ -29,6 +56,21 @@ export class AudioManager {
     const preferences = this.settings.current;
     if (!key || preferences.muted || preferences.musicVolume <= 0 || this.music) return;
     this.music = this.safePlay(key, true, preferences.musicVolume);
+  }
+
+  public unlock(): void {
+    try { unlockAudio(); } catch { /* A missing or denied audio device must not affect gameplay. */ }
+  }
+
+  public unlockOnFirstGesture(target: Window): () => void {
+    const onGesture = (): void => { this.unlock(); cleanup(); };
+    const cleanup = (): void => {
+      target.removeEventListener('pointerdown', onGesture, true);
+      target.removeEventListener('keydown', onGesture, true);
+    };
+    target.addEventListener('pointerdown', onGesture, { capture: true, once: true });
+    target.addEventListener('keydown', onGesture, { capture: true, once: true });
+    return cleanup;
   }
 
   public play(cue: AudioCue): void {
@@ -48,7 +90,16 @@ export class AudioManager {
       try { effect.stop(); } catch { /* Continue cleaning up remaining effects. */ }
     }
     this.effects.clear();
+    try { plinkStopAll(); } catch { /* Audio cleanup remains best-effort. */ }
     this.stopListening();
+  }
+
+  public stopEffects(): void {
+    for (const effect of this.effects) {
+      try { effect.stop(); } catch { /* Continue cleaning up remaining effects. */ }
+    }
+    this.effects.clear();
+    try { plinkStopAll(); } catch { /* Audio cleanup remains best-effort. */ }
   }
 
   private safePlay(key: string, loop: boolean, volume: number): AudioPlayback | null {

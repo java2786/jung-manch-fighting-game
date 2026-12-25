@@ -8,6 +8,7 @@ export interface GameServerConfig {
   port: number;
   host: string;
   allowedOrigins: readonly string[];
+  requireOrigin?: boolean;
   roomIdleTimeoutMs?: number;
   simulationTickRate?: number;
   matchDurationSeconds?: number;
@@ -48,7 +49,7 @@ export function createGameServer(config: GameServerConfig, serverOptions: Omit<S
     server: httpServer,
     verifyClient: (info, callback) => {
       const origin = info.origin;
-      if (!origin || allowedOrigins.has(origin)) callback(true);
+      if ((!origin && !config.requireOrigin) || (origin && allowedOrigins.has(origin))) callback(true);
       else callback(false, 403, 'Origin is not allowed.');
     }
   });
@@ -87,9 +88,16 @@ export function readServerConfig(environment: NodeJS.ProcessEnv = process.env): 
   const simulationTickRate = parseRange(environment.SIMULATION_TICK_RATE, 60, 20, 120);
   const matchDurationSeconds = parseRange(environment.MATCH_DURATION_SECONDS, 90, 1, 300);
   const countdownSeconds = parseRange(environment.MATCH_COUNTDOWN_SECONDS, 3, 1, 10);
-  const allowedOrigins = (environment.ALLOWED_ORIGINS ?? 'http://127.0.0.1:5173,http://localhost:5173')
+  const production = environment.NODE_ENV === 'production';
+  const configuredOrigins = environment.ALLOWED_ORIGINS?.trim();
+  if (production && !configuredOrigins) throw new Error('ALLOWED_ORIGINS must list the exact HTTPS frontend origins in production.');
+  const allowedOrigins = (configuredOrigins ?? 'http://127.0.0.1:5173,http://localhost:5173')
     .split(',').map((origin) => origin.trim()).filter(Boolean);
-  return { port, host, allowedOrigins, simulationTickRate, matchDurationSeconds, countdownSeconds };
+  if (production && (allowedOrigins.length === 0 || allowedOrigins.some((origin) => {
+    try { const parsed = new URL(origin); return parsed.protocol !== 'https:' || parsed.origin !== origin; }
+    catch { return true; }
+  }))) throw new Error('Production ALLOWED_ORIGINS entries must be exact HTTPS origins without paths.');
+  return { port, host, allowedOrigins, requireOrigin: production, simulationTickRate, matchDurationSeconds, countdownSeconds };
 }
 
 function parseRange(value: string | undefined, fallback: number, minimum: number, maximum: number): number {

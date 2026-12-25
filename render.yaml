@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: jung-manch-server
+    runtime: node
+    buildCommand: npm ci && npm run build --workspace=@jung-manch/shared && npm run build:server
+    startCommand: npm run start --workspace=@jung-manch/server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.19.0
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false

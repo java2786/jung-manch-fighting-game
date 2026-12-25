@@ -1,5 +1,5 @@
 export type AudioPreferences = { musicVolume: number; effectsVolume: number; muted: boolean };
-export type AudioCue = 'music' | 'menuClick' | 'countdown' | 'attack' | 'hit' | 'block' | 'special' | 'victory' | 'defeat';
+export type AudioCue = 'music' | 'menuClick' | 'confirm' | 'countdown' | 'lightAttack' | 'heavyAttack' | 'lightKick' | 'heavyKick' | 'jump' | 'land' | 'hit' | 'block' | 'special' | 'knockout' | 'victory' | 'defeat';
 export interface StoragePort { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
 const STORAGE_KEY = 'jung-manch.audio.v1';

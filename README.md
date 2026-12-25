@@ -6,7 +6,7 @@ Jung Manch is a browser-based 2D arcade fighting game. The current development b
 
 Phaser 3, TypeScript (strict mode), Vite, Node.js, Colyseus 0.16, WebSocket transport, shared Colyseus Schema contracts, npm workspaces, Vitest, Playwright, and Git.
 
-Supported runtime: Node.js 20.19.0 or newer (Node.js 24.15.0 was used for the current verification) and npm 10 or newer.
+Supported runtime: Node.js 20.19.0 or newer and npm 10 or newer. Final Stage 10 checks used Node.js 26.14.0, npm 11.21.3, Vitest 4.1.12, and Vite 6.4.6 for the client.
 
 ## Repository structure
 
@@ -73,4 +73,10 @@ Server match defaults can be adjusted through `SIMULATION_TICK_RATE` (20–120, 
 
 ## Stage 9 — interface, audio controls, and polish
 
-The main menu provides Practice, Local Two Player, Online Match, How to Play, Audio Settings, and Credits. Local matches can be paused with **P**; online matches cannot be paused by one client. Match results show health and duration. Local rematches restart immediately; online rematches start only after both players request one, and either player can cancel while waiting. Music/effects levels and mute preference are saved in browser local storage. This build has no local sound files yet, so audio playback is silent while the controls and central routing are ready. See [docs/stage-9.md](docs/stage-9.md) for details and limitations.
+The main menu provides Practice, Local Two Player, Online Match, How to Play, Audio Settings, and Credits. Local matches can be paused with **P**; online matches cannot be paused by one client. Match results show health and duration. Local rematches restart immediately; online rematches start only after both players request one, and either player can cancel while waiting. Music/effects levels and mute preference are saved in browser local storage. Stage 9 itself had no sound source; Stage 10 adds centrally routed plinkfx effects while background music remains pending an approved track. See [docs/stage-9.md](docs/stage-9.md) for Stage 9 details.
+
+## Stage 10 — final QA and deployment preparation
+
+All three modes, private online rooms, UI, and responsive viewports have local regression coverage. The Stage 10 run passed 40 unit/server tests and 30 Chromium Playwright tests; Firefox and WebKit passed the responsive menu/audio-settings test. plinkfx 0.3.0 supplies sound effects through `AudioManager`. Production build output remains about 1.684 MB minified / 400 KB gzip. The npm audit still reports five production-tree advisories in Colyseus 0.16 dependencies, including one high finding, so public release remains blocked pending a compatible framework/dependency migration. No deployment has been performed.
+
+See [docs/stage-10.md](docs/stage-10.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/deployment.md](docs/deployment.md), and [docs/release-notes.md](docs/release-notes.md).

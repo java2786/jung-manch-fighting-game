@@ -32,7 +32,7 @@ export class MainMenuView {
         <button data-action="back" class="jm-secondary">Back</button></section>
       <section class="jm-menu-card jm-info-card" data-view="credits" hidden><p class="jm-eyebrow">ABOUT THIS BUILD</p><h2>Credits</h2>
         <p>Jung Manch is an original kitchen-crew fighting game. Built with Phaser, TypeScript, and Colyseus.</p>
-        <p>SpoonTail, KettleRonin, and the dojo use the project’s supplied and processed artwork. Audio slots are ready; the audio source files are not yet available in this build.</p>
+        <p>SpoonTail, KettleRonin, and the dojo use the project’s supplied and processed artwork. Sound effects use plinkfx; background music is not included.</p>
         <button data-action="back" class="jm-secondary">Back</button></section>
       <section class="jm-menu-card jm-flow-card" data-view="pause" hidden role="dialog" aria-modal="true" aria-labelledby="jm-pause-title"><p class="jm-eyebrow">MATCH PAUSED</p><h2 id="jm-pause-title">Take a breath.</h2><p>Local match timer and game actions are paused.</p><button data-action="resume" class="jm-primary">Resume</button><button data-action="menu" class="jm-secondary">Return to Menu</button></section>
       <section class="jm-menu-card jm-flow-card" data-view="result" hidden role="dialog" aria-modal="true" aria-labelledby="jm-result-title"><p class="jm-eyebrow">MATCH COMPLETE</p><h2 data-result-title id="jm-result-title">Winner</h2><p data-result-summary></p><p data-rematch-status class="jm-note" aria-live="polite"></p><button data-action="rematch" class="jm-primary">Rematch</button><button data-action="cancel-rematch" class="jm-secondary" hidden>Cancel request</button><button data-action="menu" class="jm-secondary">Return to Menu</button></section>`;
@@ -81,9 +81,9 @@ export class MainMenuView {
   private handleClick(event: MouseEvent): void {
     const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!target) return;
-    if (target.dataset.play) { this.emit('audio:play', 'menuClick'); this.emit('menu:play', target.dataset.play as GameMode); return; }
+    if (target.dataset.play) { this.emit('audio:play', 'confirm'); this.emit('menu:play', target.dataset.play as GameMode); return; }
     switch (target.dataset.page) {
-      case 'help': case 'audio': case 'credits': this.showView(target.dataset.page); return;
+      case 'help': case 'audio': case 'credits': this.emit('audio:play', 'menuClick'); this.showView(target.dataset.page); return;
     }
     switch (target.dataset.action) {
       case 'back': this.showView('home'); break;
@@ -100,6 +100,7 @@ export class MainMenuView {
     const mode = event.key === '1' ? 'SINGLE_PLAYER' : event.key === '2' ? 'LOCAL_TWO_PLAYER' : event.key === '3' ? 'ONLINE_TWO_PLAYER' : null;
     if (!mode) return;
     event.preventDefault();
+    this.emit('audio:play', 'confirm');
     this.emit('menu:select-mode', mode);
   }
 
@@ -121,7 +122,7 @@ export class MainMenuView {
     if (effects) { effects.value = String(Math.round(preferences.effectsVolume * 100)); this.root.querySelector('[data-output="effects"]')!.textContent = `${effects.value}%`; }
     if (mute) mute.checked = preferences.muted;
     const status = this.root.querySelector<HTMLElement>('[data-audio-status]');
-    if (status) status.textContent = preferences.muted ? 'Audio is muted. Preferences are saved on this device.' : 'Preferences are saved on this device. Sound files are optional.';
+    if (status) status.textContent = preferences.muted ? 'Audio is muted. Preferences are saved on this device.' : 'Sound effects play after your first input. Background music is not included yet.';
   }
 }
 

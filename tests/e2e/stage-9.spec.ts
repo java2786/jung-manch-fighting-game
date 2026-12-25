@@ -59,6 +59,45 @@ test('main menu exposes all modes, help, audio settings, and responsive panels',
   for (const viewport of viewports) await expectPanelWithinViewport(page, '#game-menu-root [data-view="audio"]', viewport);
 });
 
+test('first user gesture plays routed SFX and keeps effects volume independent from music', async ({ page }) => {
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  await page.addInitScript(() => {
+    const audioWindow = window as Window & { __jmAudioSourceStarts?: number; __jmAudioContextStates?: AudioContextState[] };
+    audioWindow.__jmAudioSourceStarts = 0;
+    audioWindow.__jmAudioContextStates = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof start>): void {
+      audioWindow.__jmAudioSourceStarts = (audioWindow.__jmAudioSourceStarts ?? 0) + 1;
+      audioWindow.__jmAudioContextStates?.push(this.context.state);
+      start.apply(this, args);
+    };
+  });
+  await waitForReady(page);
+  const sourceStarts = (): Promise<number> => page.evaluate(() => (window as Window & { __jmAudioSourceStarts?: number }).__jmAudioSourceStarts ?? 0);
+  await page.getByRole('button', { name: 'Practice Mode' }).click();
+  await expect.poll(sourceStarts).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window as Window & { __jmAudioContextStates?: AudioContextState[] }).__jmAudioContextStates?.includes('running') ?? false)).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Audio Settings' }).click();
+  const music = page.locator('[data-volume="music"]');
+  const effects = page.locator('[data-volume="effects"]');
+  await music.evaluate((input: HTMLInputElement) => { input.value = '25'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await effects.evaluate((input: HTMLInputElement) => { input.value = '0'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('[data-output="music"]')).toHaveText('25%');
+  await expect(page.locator('[data-output="effects"]')).toHaveText('0%');
+  const beforeMutedClick = await sourceStarts();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect.poll(sourceStarts).toBe(beforeMutedClick);
+  await page.reload();
+  await waitForReady(page);
+  await page.getByRole('button', { name: 'Audio Settings' }).click();
+  await expect(music).toHaveValue('25');
+  await expect(effects).toHaveValue('0');
+  expect(runtimeErrors).toEqual([]);
+});
+
 test('local pause freezes the match timer and local result rematch resets both fighters', async ({ page }) => {
   await waitForReady(page);
   await page.getByRole('button', { name: 'Practice Mode' }).click();
