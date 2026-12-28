@@ -30,7 +30,8 @@ export const OnlineFighterState = schema({
   combatState: t.string().default('idle'),
   attack: t.string().default(''),
   attackPhase: t.string().default(''),
-  health: t.number().default(100)
+  health: t.number().default(100),
+  specialCooldownSeconds: t.number().default(0)
 }, 'OnlineFighterState');
 export type OnlineFighterState = SchemaType<typeof OnlineFighterState>;
 

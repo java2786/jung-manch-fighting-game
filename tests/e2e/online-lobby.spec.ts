@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
+type MockPad = { index: number; id: string; connected: boolean; mapping: string; axes: number[]; buttons: Array<{ pressed: boolean; touched: boolean; value: number }> };
+
 test.setTimeout(120_000);
 
 async function enterOnlineLobby(page: Page): Promise<void> {
@@ -21,7 +23,20 @@ test('two independent browser contexts launch and synchronize an authoritative m
   const second = await contextPage(browser);
   const third = await contextPage(browser);
   try {
+    await first.page.addInitScript(() => {
+      const target = window as Window & { __mockGamepads?: Array<MockPad | null> };
+      target.__mockGamepads = [];
+      Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => target.__mockGamepads ?? [] });
+    });
     await enterOnlineLobby(first.page);
+    await first.page.evaluate(() => {
+      const target = window as Window & { __mockGamepads?: Array<MockPad | null> };
+      const gamepad: MockPad = { index: 0, id: 'Xbox Wireless Controller', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      target.__mockGamepads = [gamepad];
+      const event = new Event('gamepadconnected');
+      Object.defineProperty(event, 'gamepad', { value: gamepad });
+      window.dispatchEvent(event);
+    });
     await first.page.getByRole('button', { name: 'Create Room' }).click();
     const firstCode = first.page.getByTestId('room-code');
     await expect(firstCode).toHaveText(/^[A-HJ-NP-Z2-9]{6}$/);
@@ -66,10 +81,22 @@ test('two independent browser contexts launch and synchronize an authoritative m
     const firstCanvas = first.page.locator('canvas');
     const secondCanvas = second.page.locator('canvas');
     const initialX = Number(await firstCanvas.getAttribute('data-player-x'));
+    await first.page.evaluate(() => {
+      const target = window as Window & { __mockGamepads?: Array<MockPad | null> };
+      const pad = target.__mockGamepads?.find((entry): entry is MockPad => Boolean(entry?.connected));
+      if (pad) pad.axes[0] = 0.9;
+    });
+    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-player-x'))).toBeGreaterThan(initialX + 80);
+    await first.page.evaluate(() => {
+      const target = window as Window & { __mockGamepads?: Array<MockPad | null> };
+      const pad = target.__mockGamepads?.find((entry): entry is MockPad => Boolean(entry?.connected));
+      if (pad) pad.axes[0] = 0;
+    });
+    const keyboardStartX = Number(await firstCanvas.getAttribute('data-player-x'));
     await first.page.keyboard.down('d');
-    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-player-x'))).toBeGreaterThan(initialX + 100);
+    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-player-x'))).toBeGreaterThan(keyboardStartX + 100);
     await first.page.keyboard.up('d');
-    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-player-x'))).toBeGreaterThan(initialX + 80);
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-player-x'))).toBeGreaterThan(keyboardStartX + 80);
 
     await first.page.keyboard.press('w');
     await expect(firstCanvas).toHaveAttribute('data-player-grounded', 'false');
@@ -125,6 +152,8 @@ test('two independent browser contexts launch and synchronize an authoritative m
     }
     await expect(firstCanvas).toHaveAttribute('data-match-state', 'PLAYER_WON', { timeout: 3000 });
     await expect(secondCanvas).toHaveAttribute('data-match-state', 'PLAYER_WON', { timeout: 3000 });
+    await expect(firstCanvas).toHaveAttribute('data-ready-overlay-visible', 'false');
+    await expect(secondCanvas).toHaveAttribute('data-ready-overlay-visible', 'false');
     await expect(first.page.getByRole('dialog', { name: 'SPOONTAIL WINS' })).toBeVisible();
     await expect(second.page.getByRole('dialog', { name: 'SPOONTAIL WINS' })).toBeVisible();
 
@@ -136,6 +165,8 @@ test('two independent browser contexts launch and synchronize an authoritative m
     await second.page.getByRole('button', { name: 'Request Rematch' }).click();
     await expect(firstCanvas).toHaveAttribute('data-match-state', 'COUNTDOWN', { timeout: 3000 });
     await expect(secondCanvas).toHaveAttribute('data-match-state', 'COUNTDOWN', { timeout: 3000 });
+    await expect(firstCanvas).toHaveAttribute('data-ready-overlay-visible', 'true');
+    await expect(secondCanvas).toHaveAttribute('data-ready-overlay-visible', 'true');
     await expect(firstCanvas).toHaveAttribute('data-player-health', '100');
     await expect(firstCanvas).toHaveAttribute('data-opponent-health', '100');
   } finally {

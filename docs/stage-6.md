@@ -1,4 +1,4 @@
-# Stage 6 — Local Two-Player Mode
+# Stage 6 — Local Two-Player Mode and Gamepad Input
 
 Date: 2026-12-24  
 Status: completed; automated validation passed.
@@ -15,11 +15,17 @@ Single Player assigns SpoonTail to Player 1 and KettleRonin to the existing AI. 
 |---|---|---|
 | Move left / right | A / D | Left / Right Arrow |
 | Jump / crouch | W / S | Up / Down Arrow |
-| Light / heavy punch | J / K | Numpad 1 / 2 |
-| Light / heavy kick | U / I | Numpad 4 / 5 |
-| Special | O | Numpad 6 |
+| Light / heavy punch | J / K | N / M (or Numpad 1 / 2) |
+| Light / heavy kick | U / I | , / . (or Numpad 4 / 5) |
+| Special | O | / (or Numpad 6) |
 | Block | L | Right Shift |
 | Hitbox visualization | H | H (shared debug toggle) |
+
+Local Two Player now opens a device assignment screen. The default is **Player 1: Controller / Player 2: Keyboard**. The reverse assignment is available, and a keyboard-only fallback preserves two-keyboard play without requiring a controller or a numpad. The Mac keyboard mapping uses the same layout for either assigned keyboard player: A/D move, W jumps, S crouches, J/K punch, U/I kick, O special, and L blocks. In keyboard-only mode, Player 2 uses arrow keys, N/M punches, comma/period kicks, slash special, and Right Shift block. The original numpad attack keys remain optional aliases.
+
+`GamepadInputAdapter` polls the browser Gamepad API and maps the standard Xbox layout into the same `PlayerInput` contract as `PlayerController`. Left stick and D-pad directions resolve to one movement value; the default analog dead zone is 0.20. A/B map to jump/crouch, X/Y to light/heavy punch, LB/RB to light/heavy kick, RT to special, LT to block, and Menu starts or pauses when the controller is assigned to Player 1. The setup screen detects connected pads, selects the first by default, and lets the user choose another connected device. An assigned controller is never moved to the other player during a match. Disconnect releases input; the same selected browser gamepad index resumes on reconnection.
+
+For single-player and online modes, Player 1 can use either keyboard or controller; both are accepted through the same local input path. Online inputs still pass through `sendOnlineInput` and the server's existing validation and authoritative simulation. Remote fighter state is not written from gamepad input.
 
 Player 2 mappings are centralized in `PLAYER_2_MAPPING` next to `PLAYER_1_MAPPING`. Both configurable `PlayerController` instances emit the same `PlayerInput` movement, attack edge, block, and shared match-control shape. Attack input is queued only on non-repeat keydown. Phaser key states release movement and block on game focus loss; Player 2 Right Shift is tracked by its exact browser key code and released on keyup or focus loss.
 
@@ -35,17 +41,17 @@ KO and timeout use existing match rules. Timeout compares health; equal health i
 
 ## Validation
 
-Validation completed:
-
-- `npm run test:unit`: PASS — 5 files, 29 tests. New unit coverage verifies both controller mappings and non-overlapping attack keys; the existing unit suites cover shared fighter, combat, match, and AI rules.
-- `npm run test:e2e`: PASS — all 25 browser tests, including 7 Stage 6 tests for mode lockout, independent movement/jump/crouch, attack damage both ways, blocking both ways, focus loss, both KO winners, timeout winner/draw, rematch, and AI restoration. Existing Stage 3–5 browser tests passed in the same run.
+- `npm run test:unit`: PASS — 9 files, 50 tests, including Gamepad API mapping, nonstandard mapping rejection, analog dead zone, D-pad movement, edge/held actions, disconnect release, and focus-loss release.
+- `npm run test:e2e`: PASS — all 36 Chromium tests. New coverage includes both local device assignments, P1 controller plus P2 Mac keyboard, single-player controller input, controller disconnect/reconnect, missing-controller messaging, Player 2 attacks without a numpad, and mocked gamepad movement synchronized through an online two-client room. Existing local, AI, and combat regressions passed.
 - `npm run typecheck`: PASS — shared, client, and server TypeScript checks.
-- `npm run build`: PASS — shared, client, and server production builds. Vite reports the existing Phaser bundle above its 500 kB warning threshold (about 1.51 MB); build succeeds.
+- `npm run build`: PASS — shared, client, and server production builds. Vite reports the Phaser bundle above its 500 kB advisory threshold (1.75 MB minified); build succeeds.
 - `git diff --check`: PASS.
-- No files under `art-source/` changed.
+- No files under `art-source/` changed. No physical Xbox controller was tested; controller behavior is verified with a mocked browser Gamepad API.
 
-## Known limitations
+## Xbox controller setup and limitations
 
-- Player 2 requires a keyboard with a numpad; browser or laptop layouts without a numpad need an external keyboard.
-- The mode selector uses keyboard input; no clickable mode buttons were added.
-- The game still uses preview-derived character frames and the documented limitations in `docs/asset-processing.md`.
+On macOS, plug the Xbox controller into USB or pair it under **System Settings → Bluetooth**. Return focus to the game and press a controller button if the browser has not exposed it yet. Open **Local Two Player** and choose which player uses the controller. With multiple pads, select the intended device in the controller dropdown. During a match, reconnecting the same device at the same browser gamepad index resumes its input; a different index remains unassigned until it is selected in setup. Disconnect immediately releases movement, crouch, and block.
+
+Input requires a browser that exposes the Gamepad API. Standard Xbox button indices are used; browsers and controller models that expose a nonstandard layout may report different controls. Automated tests mock the API. No physical Xbox controller has been tested as part of this change. A browser tab that loses focus releases keyboard and gamepad inputs until it regains focus.
+
+The game still uses preview-derived character frames and the documented limitations in `docs/asset-processing.md`.

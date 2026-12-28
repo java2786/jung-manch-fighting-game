@@ -16,7 +16,7 @@ describe('local keyboard mappings', () => {
 
   it('maps distinct attack press codes without repeating held attacks', () => {
     expect(PLAYER_1_MAPPING.attacks).toEqual({ KeyJ: 'light-punch', KeyK: 'heavy-punch', KeyU: 'light-kick', KeyI: 'heavy-kick', KeyO: 'special' });
-    expect(PLAYER_2_MAPPING.attacks).toEqual({ Numpad1: 'light-punch', Numpad2: 'heavy-punch', Numpad4: 'light-kick', Numpad5: 'heavy-kick', Numpad6: 'special' });
+    expect(PLAYER_2_MAPPING.attacks).toEqual({ Numpad1: 'light-punch', Numpad2: 'heavy-punch', Numpad4: 'light-kick', Numpad5: 'heavy-kick', Numpad6: 'special', KeyN: 'light-punch', KeyM: 'heavy-punch', Comma: 'light-kick', Period: 'heavy-kick', Slash: 'special' });
     expect(Object.keys(PLAYER_1_MAPPING.attacks).some((key) => key in PLAYER_2_MAPPING.attacks)).toBe(false);
   });
 });

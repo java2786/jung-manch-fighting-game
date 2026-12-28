@@ -74,10 +74,12 @@ test('KO ends input, announces the player, and rematch resets fighters and AI', 
   await page.keyboard.press('j');
   await expect(canvas).toHaveAttribute('data-opponent-health', '0');
   await expect(canvas).toHaveAttribute('data-match-state', 'PLAYER_WON');
+  await expect(canvas).toHaveAttribute('data-ready-overlay-visible', 'false');
   await page.keyboard.press('k');
   expect(await canvas.getAttribute('data-opponent-health')).toBe('0');
   await page.keyboard.press('Enter');
   await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');
+  await expect(canvas).toHaveAttribute('data-ready-overlay-visible', 'true');
   const resetState = await page.evaluate(() => (window as Window & { __jungManchGame?: GameApi }).__jungManchGame?.getState());
   expect(resetState).toMatchObject({ matchState: 'COUNTDOWN', player: { health: 100, state: 'idle' }, opponent: { health: 100, state: 'idle' }, aiState: 'APPROACH' });
   expect(resetState?.player.fighter).toMatchObject({ x: 435, facing: 'right', state: 'idle' });

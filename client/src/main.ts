@@ -4,6 +4,7 @@ import { OnlineLobbyView } from './game/network/OnlineLobbyView';
 import { AudioManager, PlinkFxAudioBackend } from './game/audio/AudioManager';
 import { AudioSettings, type AudioCue } from './game/audio/AudioSettings';
 import { MainMenuView } from './game/ui/MainMenuView';
+import type { GamepadDevice } from './game/input/GamepadInputAdapter';
 import './styles/main.css';
 
 const game = new Phaser.Game({
@@ -33,6 +34,8 @@ const menuRoot = document.createElement('div');
 menuRoot.id = 'game-menu-root';
 document.body.append(menuRoot);
 const menu = new MainMenuView(menuRoot, audioSettings, (event, ...args) => game.events.emit(event, ...args));
+game.events.on('menu:local-setup', () => menu.showLocalSetup());
+game.events.on('input:devices', (devices: unknown, selectedIndex: unknown) => menu.setConnectedControllers(Array.isArray(devices) ? devices as GamepadDevice[] : [], typeof selectedIndex === 'number' ? selectedIndex : null));
 game.events.once('game:ready', () => menu.show());
 
 const lobbyRoot = document.createElement('div');

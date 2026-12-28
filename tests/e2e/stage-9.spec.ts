@@ -112,6 +112,7 @@ test('local pause freezes the match timer and local result rematch resets both f
   await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING');
   await page.keyboard.press('p');
   await expect(page.getByRole('dialog', { name: 'Take a breath.' })).toBeVisible();
+  await expect.poll(() => page.locator('#game-menu-root').evaluate((root) => getComputedStyle(root).backdropFilter)).toBe('blur(5px)');
   await expect(canvas).toHaveAttribute('data-match-paused', 'true');
   const frozenTimer = await canvas.getAttribute('data-match-time');
   const frozenPlayerX = await canvas.getAttribute('data-player-x');
@@ -153,6 +154,10 @@ test('local pause freezes the match timer and local result rematch resets both f
   });
   await expect(canvas).toHaveAttribute('data-match-state', 'PLAYER_WON');
   await expect(page.getByRole('dialog', { name: 'SPOONTAIL WINS' })).toBeVisible();
+  const resultRoot = page.locator('#game-menu-root');
+  await expect(resultRoot).toHaveAttribute('data-active-view', 'result');
+  await expect.poll(() => resultRoot.evaluate((root) => getComputedStyle(root).backgroundImage)).toBe('none');
+  await expect.poll(() => resultRoot.evaluate((root) => getComputedStyle(root).backdropFilter)).toBe('none');
   await expect(canvas).toHaveAttribute('data-player-animation', 'spoontail-victory');
   await expect(canvas).toHaveAttribute('data-opponent-animation', 'kettleronin-defeat');
   await page.keyboard.press('p');
@@ -167,4 +172,12 @@ test('local pause freezes the match timer and local result rematch resets both f
   await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');
   await expect(canvas).toHaveAttribute('data-player-health', '100');
   await expect(canvas).toHaveAttribute('data-opponent-health', '100');
+  await page.evaluate(() => (window as Window & { __jungManchGame?: { fastForwardCountdownForTesting: () => void; setHealthForTesting: (fighter: 'player' | 'opponent', health: number) => void } }).__jungManchGame?.fastForwardCountdownForTesting());
+  await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING');
+  await page.evaluate(() => (window as Window & { __jungManchGame?: { setHealthForTesting: (fighter: 'player' | 'opponent', health: number) => void } }).__jungManchGame?.setHealthForTesting('opponent', 0));
+  await expect(page.getByRole('dialog', { name: 'SPOONTAIL WINS' })).toBeVisible();
+  await page.getByRole('button', { name: 'Return to Menu' }).click();
+  await expect(canvas).toHaveAttribute('data-match-state', 'READY');
+  await expect(page.getByRole('button', { name: 'Practice Mode' })).toBeVisible();
+  await expect(resultRoot).toHaveAttribute('data-active-view', 'home');
 });

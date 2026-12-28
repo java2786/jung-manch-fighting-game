@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import type { FighterState } from './FighterModel';
 
-type AnimationFrame = { frame: number; file: string };
+export type PortraitRegion = { left: number; top: number; width: number; height: number };
+type AnimationFrame = { frame: number; file: string; sourceRegion?: PortraitRegion };
 type AnimationDefinition = { id: string; frameRate: number; loop: boolean; frames: AnimationFrame[] };
 type CharacterMetadata = { character: string; animations: AnimationDefinition[] };
 
@@ -13,6 +14,10 @@ const ANIMATION_BY_STATE: Partial<Record<FighterState, string>> = {
 export function loadCharacterMetadata(scene: Phaser.Scene, characterId: string): CharacterMetadata | null {
   const value = scene.cache.json.get(`animations-${characterId}`) as CharacterMetadata | undefined;
   return value && value.character === characterId && Array.isArray(value.animations) ? value : null;
+}
+
+export function loadPortraitRegion(metadata: CharacterMetadata | null): PortraitRegion | undefined {
+  return metadata?.animations.find((animation) => animation.id === 'idle')?.frames[0]?.sourceRegion;
 }
 
 export function registerCharacterAnimations(scene: Phaser.Scene, characterId: string, metadata: CharacterMetadata | null): void {

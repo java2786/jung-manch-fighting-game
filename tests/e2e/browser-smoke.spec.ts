@@ -21,6 +21,9 @@ test('browser smoke: initializes, launches both local modes, opens audio setting
   await expect(canvas).toHaveAttribute('data-match-state', 'READY');
 
   await page.getByRole('button', { name: 'Local Two Player' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose player devices' })).toBeVisible();
+  await page.getByRole('button', { name: 'Both players: Keyboard' }).click();
+  await page.getByRole('button', { name: 'Start Local Match' }).click();
   await expect(canvas).toHaveAttribute('data-game-mode', 'LOCAL_TWO_PLAYER');
   await page.keyboard.press('Enter');
   await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');

@@ -58,8 +58,14 @@ The production client build is emitted to `client/dist`; the server build is emi
 Run `npm run dev:client` and open <http://127.0.0.1:5173>. Choose Practice Mode or Local Two Player from the main menu; the keyboard shortcuts **1** and **2** remain available at READY. Press **Enter** to start the 3-second countdown. After a result, use the result panel's Rematch button or press **Enter**. **Escape** returns to the menu.
 
 - **Player 1:** `A` / `D` move, `W` jump, `S` crouch, `J` / `K` punch, `U` / `I` kick, `O` special, `L` block.
-- **Player 2 (local mode):** arrow keys move/jump/crouch, numpad `1` / `2` punch, numpad `4` / `5` kick, numpad `6` special, right `Shift` block.
+- **Player 2 keyboard-only fallback:** arrow keys move/jump/crouch, `N` / `M` punch, `,` / `.` kick, `/` special, right `Shift` block. Numpad `1` / `2` / `4` / `5` / `6` remain optional aliases.
 - `H` toggles hitbox visualization during development.
+
+### Xbox controller and Mac keyboard
+
+In Local Two Player, open the device setup and choose **Player 1: Controller / Player 2: Keyboard** (default) or **Player 1: Keyboard / Player 2: Controller**. The standard Xbox mapping is left stick or D-pad to move, A to jump, B to crouch, X/Y for light/heavy punch, LB/RB for light/heavy kick, RT for special, and LT to block. The controller Menu button starts or pauses when the controller is Player 1. The Mac keyboard layout is A/D to move, W to jump, S to crouch, J/K for punches, U/I for kicks, O for special, and L to block. The **Both players: Keyboard** fallback preserves the prior keyboard-only setup.
+
+Connect an Xbox controller to the Mac with USB, or pair it in **System Settings → Bluetooth**. Focus the game and press a controller button if it has not appeared in the browser yet. The setup screen lists connected controllers and lets you pick one. Disconnection releases held inputs. Reconnecting at the same browser gamepad index resumes the assignment; a different index must be selected from setup. The browser must expose the Gamepad API and a compatible standard button mapping. Automated Gamepad API mocks are covered in tests; physical controller hardware has not been verified.
 
 The HUD shows both fighters, health bars, match time, mode, and mode-specific control instructions. AI decisions run only in single-player mode. See [docs/stage-6.md](docs/stage-6.md), [docs/stage-5.md](docs/stage-5.md), [docs/stage-3.md](docs/stage-3.md), and [docs/stage-4.md](docs/stage-4.md) for implementation details and validation.
 

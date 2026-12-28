@@ -18,6 +18,9 @@ async function chooseLocal(page: Page): Promise<void> {
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-match-state', 'READY');
   await page.keyboard.press('2');
+  await expect(page.getByRole('heading', { name: 'Choose player devices' })).toBeVisible();
+  await page.getByRole('button', { name: 'Both players: Keyboard' }).click();
+  await page.getByRole('button', { name: 'Start Local Match' }).click();
   await expect(canvas).toHaveAttribute('data-game-mode', 'LOCAL_TWO_PLAYER');
 }
 
@@ -34,10 +37,12 @@ test('mode selection works only in READY and local mode labels both players', as
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-game-mode', 'SINGLE_PLAYER');
   await page.keyboard.press('2');
-  await expect(canvas).toHaveAttribute('data-game-mode', 'LOCAL_TWO_PLAYER');
+  await expect(page.getByRole('heading', { name: 'Choose player devices' })).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-game-mode', 'SINGLE_PLAYER');
+  await page.getByRole('button', { name: 'Back' }).click();
   await page.keyboard.press('1');
   await expect(canvas).toHaveAttribute('data-game-mode', 'SINGLE_PLAYER');
-  await page.keyboard.press('2');
+  await chooseLocal(page);
   await startLocal(page);
   await page.keyboard.press('1');
   await expect(canvas).toHaveAttribute('data-game-mode', 'LOCAL_TWO_PLAYER');
@@ -110,6 +115,19 @@ test('Player 1 and Player 2 attacks each damage the other through CombatEngine',
   await page.keyboard.up('Numpad1');
 });
 
+test('Player 2 keyboard-only fallback attacks work without a numeric keypad', async ({ page }) => {
+  await chooseLocal(page);
+  await startLocal(page);
+  const canvas = page.locator('canvas');
+  await page.evaluate(() => {
+    const api = (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame;
+    const x = api?.getState().player.fighter.x ?? 435;
+    api?.positionOpponent(x + 80);
+  });
+  await page.keyboard.press('n');
+  await expect(canvas).toHaveAttribute('data-player-health', '95');
+});
+
 test('each player can block the other player attack', async ({ page }) => {
   await chooseLocal(page);
   await startLocal(page);
@@ -135,8 +153,10 @@ test('each player can block the other player attack', async ({ page }) => {
 
 test('both players can win and rematch resets both fighters', async ({ page }) => {
   await chooseLocal(page);
-  await startLocal(page);
   const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-ready-overlay-visible', 'true');
+  await startLocal(page);
+  await expect(canvas).toHaveAttribute('data-ready-overlay-visible', 'false');
   await page.evaluate(() => {
     const api = (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame;
     const x = api?.getState().player.fighter.x ?? 435;
@@ -145,8 +165,10 @@ test('both players can win and rematch resets both fighters', async ({ page }) =
   });
   await page.keyboard.press('j');
   await expect(canvas).toHaveAttribute('data-match-state', 'PLAYER_WON');
+  await expect(canvas).toHaveAttribute('data-ready-overlay-visible', 'false');
   await page.keyboard.press('Enter');
   await expect(canvas).toHaveAttribute('data-match-state', 'COUNTDOWN');
+  await expect(canvas).toHaveAttribute('data-ready-overlay-visible', 'true');
   expect(await getGameState(page)).toMatchObject({ mode: 'LOCAL_TWO_PLAYER', player: { health: 100 }, opponent: { health: 100 } });
   await page.evaluate(() => (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame?.fastForwardCountdownForTesting());
   await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING');

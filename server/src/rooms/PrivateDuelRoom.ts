@@ -318,6 +318,7 @@ export class PrivateDuelRoom extends Room<DuelRoomOptions> {
       dest.characterId = fighter.fighter.characterId; dest.x = fighter.fighter.x; dest.y = fighter.fighter.y; dest.velocityY = fighter.fighter.velocityY;
       dest.grounded = fighter.fighter.grounded; dest.facing = fighter.fighter.facing; dest.movementState = fighter.fighter.state;
       dest.combatState = fighter.state; dest.attack = fighter.currentAttack ?? ''; dest.attackPhase = fighter.attackPhase ?? ''; dest.health = fighter.health;
+      dest.specialCooldownSeconds = fighter.cooldownRemaining('special');
     }
   }
 

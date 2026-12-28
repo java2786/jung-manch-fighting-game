@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 import { FighterModel, type FighterSnapshot, type MovementInput } from '../fighter/FighterModel';
-import { loadCharacterMetadata, playFighterAnimation, registerCharacterAnimations } from '../fighter/CharacterAnimations';
-import { PlayerController, PLAYER_2_MAPPING, type GameMode } from '../input/PlayerController';
+import { loadCharacterMetadata, loadPortraitRegion, playFighterAnimation, registerCharacterAnimations } from '../fighter/CharacterAnimations';
+import { PlayerController, PLAYER_2_MAPPING, type GameMode, type PlayerInput } from '../input/PlayerController';
+import { GamepadInputAdapter } from '../input/GamepadInputAdapter';
+import { MAC_KEYBOARD_MAPPING, type LocalInputConfiguration } from '../input/ControllerMappings';
 import { Combatant } from '../combat/Combatant';
 import { CombatEngine, type HitEvent } from '../combat/CombatEngine';
-import type { AttackId } from '../combat/AttackDefinitions';
+import { ATTACKS, MAX_HEALTH, type AttackId } from '../combat/AttackDefinitions';
 import { AIController, DEFAULT_AI_CONFIG, type AIState } from '../ai/AIController';
 import { MatchManager, DEFAULT_MATCH_CONFIG, type MatchState } from '../match/MatchManager';
+import { MatchHud } from '../ui/MatchHud';
 import type { Room } from '@colyseus/sdk';
 import { OnlineLobbyState, type OnlineInput, type PlayerSlot } from '@jung-manch/shared';
 
@@ -39,20 +42,21 @@ export class FightingScene extends Phaser.Scene {
   private opponentSprite!: Phaser.GameObjects.Sprite;
   private controller!: PlayerController;
   private playerTwoController!: PlayerController;
+  private macKeyboardPlayerTwo!: PlayerController;
+  private gamepadController!: GamepadInputAdapter;
   private ai!: AIController;
   private readonly match = new MatchManager();
   private readonly combatEngine = new CombatEngine();
-  private healthGraphics!: Phaser.GameObjects.Graphics;
+  private hud!: MatchHud;
   private hitboxGraphics!: Phaser.GameObjects.Graphics;
   private overlay!: Phaser.GameObjects.Rectangle;
   private overlayText!: Phaser.GameObjects.Text;
-  private opponentLabel!: Phaser.GameObjects.Text;
   private controlsText!: Phaser.GameObjects.Text;
-  private timerText!: Phaser.GameObjects.Text;
-  private stateText!: Phaser.GameObjects.Text;
   private aiEnabled = true;
   private mode: GameMode = 'SINGLE_PLAYER';
   private onlineLobbyOpen = false;
+  private localSetupOpen = false;
+  private localInputConfiguration: LocalInputConfiguration = 'P1_GAMEPAD';
   private enforceSeparationEnabled = true;
   private showHitboxes = false;
   private lastHits: HitEvent[] = [];
@@ -105,25 +109,23 @@ export class FightingScene extends Phaser.Scene {
     this.opponent = new Combatant(opponentFighter);
     this.ai = new AIController(this.opponent, DEFAULT_AI_CONFIG, () => this.nextAiRandom());
 
-    for (const character of characterIds) registerCharacterAnimations(this, character, loadCharacterMetadata(this, character));
+    const characterMetadata = new Map(characterIds.map((character) => [character, loadCharacterMetadata(this, character)] as const));
+    for (const character of characterIds) registerCharacterAnimations(this, character, characterMetadata.get(character) ?? null);
     this.playerSprite = this.add.sprite(playerFighter.x, groundY, this.initialTexture('spoontail')).setOrigin(0.5, 1).setScale(this.scaleFactor);
     this.opponentSprite = this.add.sprite(opponentFighter.x, groundY, this.initialTexture('kettleronin')).setOrigin(0.5, 1).setScale(this.scaleFactor);
-
-    this.add.rectangle(width / 2, 88, width, 144, 0x111827, 0.42).setDepth(5);
-    this.add.text(275, 41, 'SPOONTAIL', { color: '#fff7ed', fontSize: '19px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
-    this.add.text(width - 275, 41, 'KETTLERONIN', { color: '#fff7ed', fontSize: '19px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
-    this.timerText = this.add.text(width / 2, 40, '90', { color: '#fef3c7', fontSize: '32px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
-    this.healthGraphics = this.add.graphics().setDepth(6);
-    this.stateText = this.add.text(width / 2, 124, '', { color: '#bfdbfe', fontSize: '17px' }).setOrigin(0.5).setDepth(6);
-    this.add.text(playerFighter.x, groundY + 18, 'PLAYER 1', { color: '#fff7ed', fontSize: '16px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(3);
-    this.opponentLabel = this.add.text(opponentFighter.x, groundY + 18, 'COMPUTER', { color: '#fff7ed', fontSize: '16px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4 }).setOrigin(0.5).setDepth(3);
-    this.controlsText = this.add.text(width / 2, height - 49, '', { color: '#fff', fontSize: '14px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 4, align: 'center' }).setOrigin(0.5).setDepth(4);
+    this.hud = new MatchHud(this, width, MAX_HEALTH,
+      this.initialTexture('spoontail'), loadPortraitRegion(characterMetadata.get('spoontail') ?? null),
+      this.initialTexture('kettleronin'), loadPortraitRegion(characterMetadata.get('kettleronin') ?? null));
+    this.controlsText = this.add.text(width / 2, height - 22, '', { color: '#fff', fontSize: '11px', fontStyle: 'bold', stroke: '#111827', strokeThickness: 3, align: 'center', lineSpacing: 1 }).setOrigin(0.5).setDepth(4);
 
     this.hitboxGraphics = this.add.graphics().setDepth(10);
     this.overlay = this.add.rectangle(width / 2, height * 0.51, 690, 270, 0x0b1120, 0.88).setDepth(20);
     this.overlayText = this.add.text(width / 2, height * 0.51, '', { color: '#fff7ed', fontSize: '38px', fontStyle: 'bold', align: 'center', lineSpacing: 14 }).setOrigin(0.5).setDepth(21);
     this.controller = new PlayerController(this);
     this.playerTwoController = new PlayerController(this, PLAYER_2_MAPPING, false);
+    this.macKeyboardPlayerTwo = new PlayerController(this, MAC_KEYBOARD_MAPPING, false);
+    this.gamepadController = new GamepadInputAdapter((devices) => this.game.events.emit('input:devices', devices, this.gamepadController?.selectedIndex));
+    this.game.events.emit('input:devices', this.gamepadController.devices, this.gamepadController.selectedIndex);
     this.game.events.on('online-lobby:closed', this.handleOnlineLobbyClosed, this);
     this.game.events.on('online-match:connected', this.connectOnlineMatch, this);
     this.game.events.on('menu:play', this.handleMenuPlay, this);
@@ -131,6 +133,10 @@ export class FightingScene extends Phaser.Scene {
     this.game.events.on('menu:return', this.returnToMenu, this);
     this.game.events.on('pause:resume', this.resumeLocalMatch, this);
     this.game.events.on('menu:rematch', this.handleRematchAction, this);
+    this.game.events.on('menu:local-setup-request', this.handleLocalSetupRequest, this);
+    this.game.events.on('menu:local-setup-cancel', this.handleLocalSetupCancel, this);
+    this.game.events.on('menu:local-start', this.handleLocalStart, this);
+    this.game.events.on('menu:controller-select', this.handleControllerSelect, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off('online-lobby:closed', this.handleOnlineLobbyClosed, this);
       this.game.events.off('online-match:connected', this.connectOnlineMatch, this);
@@ -139,6 +145,12 @@ export class FightingScene extends Phaser.Scene {
       this.game.events.off('menu:return', this.returnToMenu, this);
       this.game.events.off('pause:resume', this.resumeLocalMatch, this);
       this.game.events.off('menu:rematch', this.handleRematchAction, this);
+      this.game.events.off('menu:local-setup-request', this.handleLocalSetupRequest, this);
+      this.game.events.off('menu:local-setup-cancel', this.handleLocalSetupCancel, this);
+      this.game.events.off('menu:local-start', this.handleLocalStart, this);
+      this.game.events.off('menu:controller-select', this.handleControllerSelect, this);
+      this.gamepadController.destroy();
+      this.hud.destroy();
       void this.onlineRoom?.leave();
     });
 
@@ -172,8 +184,18 @@ export class FightingScene extends Phaser.Scene {
   }
 
   public override update(_time: number, delta: number): void {
-    const input = this.controller.read();
-    const playerTwoInput = this.playerTwoController.read();
+    const keyboardInput = this.controller.read();
+    const legacyPlayerTwoInput = this.playerTwoController.read();
+    const macKeyboardPlayerTwoInput = this.macKeyboardPlayerTwo.read();
+    const isGamepadPlayerOne = this.mode !== 'LOCAL_TWO_PLAYER' || this.localInputConfiguration === 'P1_GAMEPAD';
+    const gamepadInput = this.gamepadController.read(isGamepadPlayerOne);
+    if (this.localSetupOpen) return;
+    const input = this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration === 'P1_GAMEPAD'
+      ? mergePlayerInput(keyboardInput, gamepadInput, false)
+      : this.mode === 'LOCAL_TWO_PLAYER' ? keyboardInput : mergePlayerInput(keyboardInput, gamepadInput, true);
+    const playerTwoInput = this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration === 'P1_GAMEPAD'
+      ? macKeyboardPlayerTwoInput
+      : this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration === 'P2_GAMEPAD' ? gamepadInput : legacyPlayerTwoInput;
     if (import.meta.env.DEV && input.toggleHitboxes) this.showHitboxes = !this.showHitboxes;
     if (this.onlineLobbyOpen) return;
     if (this.onlineRoom) {
@@ -298,6 +320,7 @@ export class FightingScene extends Phaser.Scene {
   }
 
   private handleMenuPlay(mode: GameMode): void {
+    if (mode === 'LOCAL_TWO_PLAYER') { this.handleLocalSetupRequest(); this.game.events.emit('menu:local-setup'); return; }
     this.game.canvas.focus();
     if (mode === 'ONLINE_TWO_PLAYER') {
       this.setMode(mode); this.game.events.emit('menu:hide'); this.onlineLobbyOpen = true; this.game.events.emit('online-lobby:opened'); return;
@@ -312,6 +335,7 @@ export class FightingScene extends Phaser.Scene {
 
   private handleMenuModeSelect(mode: GameMode): void {
     if (this.match.state !== 'READY') return;
+    if (mode === 'LOCAL_TWO_PLAYER') { this.handleLocalSetupRequest(); this.game.events.emit('menu:local-setup'); return; }
     this.setMode(mode);
     this.game.events.emit('menu:hide');
     this.game.canvas.focus();
@@ -322,8 +346,43 @@ export class FightingScene extends Phaser.Scene {
     this.updatePresentation();
   }
 
+  private handleLocalSetupRequest(): void {
+    if (this.match.state !== 'READY') return;
+    this.localSetupOpen = true;
+    this.game.events.emit('input:devices', this.gamepadController.devices, this.gamepadController.selectedIndex);
+  }
+
+  private handleLocalSetupCancel(): void { this.localSetupOpen = false; }
+
+  private handleControllerSelect(index: number): void {
+    this.gamepadController.select(index);
+    this.game.events.emit('input:devices', this.gamepadController.devices, this.gamepadController.selectedIndex);
+  }
+
+  private handleLocalStart(configuration: LocalInputConfiguration, controllerIndex: number | null): void {
+    if (this.match.state !== 'READY') return;
+    if (configuration !== 'KEYBOARD_ONLY') {
+      if (controllerIndex === null || !this.gamepadController.select(controllerIndex) || !this.gamepadController.isUsable) {
+        this.game.events.emit('input:devices', this.gamepadController.devices, this.gamepadController.selectedIndex);
+        return;
+      }
+    }
+    this.localInputConfiguration = configuration;
+    this.localSetupOpen = false;
+    this.setMode('LOCAL_TWO_PLAYER');
+    if (this.match.start()) {
+      this.game.canvas.focus();
+      this.paused = false;
+      this.lastResultKey = '';
+      this.game.events.emit('menu:hide');
+      this.game.events.emit('audio:play', 'countdown');
+      this.updatePresentation();
+    }
+  }
+
   private returnToMenu(): void {
     this.game.events.emit('menu:hide');
+    this.localSetupOpen = false;
     if (this.onlineRoom) { void this.onlineRoom.leave(); return; }
     if (this.scene.isPaused()) this.scene.resume();
     this.controller.releaseInputs();
@@ -353,20 +412,35 @@ export class FightingScene extends Phaser.Scene {
     this.updatePresentation();
   }
 
-  private updatePresentation(): void {
+  private updatePresentation(deltaSeconds = 1 / 60): void {
     this.syncSprite(this.playerSprite, this.player, 'spoontail');
     this.syncSprite(this.opponentSprite, this.opponent, 'kettleronin');
-    this.drawHealthBars();
     this.drawHitboxes();
-    this.timerText.setText(String(Math.ceil(this.match.timeRemainingSeconds)));
-    this.stateText.setText(`MATCH ${this.match.state}  •  ${this.mode === 'SINGLE_PLAYER' ? `AI ${this.ai.state}` : 'LOCAL TWO PLAYER'}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`);
-    if (this.onlineRoom?.state.matchPhase === 'PLAYER_DISCONNECTED') this.stateText.setText('OPPONENT DISCONNECTED · WAITING FOR RECONNECT');
-    if (this.onlineRoom && this.netDebug) this.stateText.setText(`NET ${this.onlineRoom.connection.isOpen ? 'CONNECTED' : 'LOST'}  •  ROOM ${this.onlineRoom.roomId}  •  P${this.onlineSlot}  •  RTT ${this.netLatencyMs < 0 ? '—' : `${Math.round(this.netLatencyMs)}ms`}  •  UPDATES ${this.netUpdateCount}  •  LAST ${Math.round(performance.now() - this.netLastUpdateAt)}ms`);
-    this.opponentLabel.setText(this.mode === 'SINGLE_PLAYER' ? 'COMPUTER' : this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2' : 'REMOTE PLAYER');
+    let status = `MATCH ${this.match.state}  •  ${this.mode === 'SINGLE_PLAYER' ? `AI ${this.ai.state}` : this.mode === 'LOCAL_TWO_PLAYER' ? 'LOCAL TWO PLAYER' : 'ONLINE TWO PLAYER'}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`;
+    if (this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration !== 'KEYBOARD_ONLY' && !this.gamepadController.isConnected) status = 'CONTROLLER DISCONNECTED · INPUTS RELEASED · RECONNECT TO RESUME';
+    else if (this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration !== 'KEYBOARD_ONLY' && !this.gamepadController.isUsable) status = 'CONTROLLER MAPPING UNSUPPORTED · USE A STANDARD XBOX GAMEPAD';
+    if (this.onlineRoom?.state.matchPhase === 'PLAYER_DISCONNECTED') status = 'OPPONENT DISCONNECTED · WAITING FOR RECONNECT';
+    if (this.onlineRoom && this.netDebug) status = `NET ${this.onlineRoom.connection.isOpen ? 'CONNECTED' : 'LOST'}  •  ROOM ${this.onlineRoom.roomId}  •  P${this.onlineSlot}  •  RTT ${this.netLatencyMs < 0 ? '—' : `${Math.round(this.netLatencyMs)}ms`}  •  UPDATES ${this.netUpdateCount}  •  LAST ${Math.round(performance.now() - this.netLastUpdateAt)}ms`;
+    const onlineState = this.onlineRoom?.state;
+    this.hud.update({
+      player1Health: this.player.health,
+      player2Health: this.opponent.health,
+      maxHealth: MAX_HEALTH,
+      player1SpecialCooldown: onlineState?.fighter1.specialCooldownSeconds ?? this.player.cooldownRemaining('special'),
+      player2SpecialCooldown: onlineState?.fighter2.specialCooldownSeconds ?? this.opponent.cooldownRemaining('special'),
+      specialCooldownSeconds: ATTACKS.special.cooldownSeconds,
+      timeRemainingSeconds: this.match.timeRemainingSeconds,
+      player2Role: this.mode === 'SINGLE_PLAYER' ? 'COMPUTER' : this.mode === 'LOCAL_TWO_PLAYER' ? 'PLAYER 2' : 'ONLINE',
+      status
+    }, deltaSeconds);
     this.controlsText.setText(this.mode === 'SINGLE_PLAYER'
-      ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK  H HITBOXES\nREADY: 1 SINGLE PLAYER  •  2 LOCAL TWO PLAYER  •  3 ONLINE  •  ENTER START'
+      ? 'P1  MAC: A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK  •  XBOX ALSO SUPPORTED\nREADY: 1 SINGLE PLAYER  •  2 LOCAL TWO PLAYER  •  3 ONLINE  •  ENTER / CONTROLLER MENU START'
       : this.mode === 'LOCAL_TWO_PLAYER'
-        ? 'P1  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  ←/→ MOVE  ↑ JUMP  ↓ CROUCH  NUM 1/2 PUNCH  NUM 4/5 KICK  NUM 6 SPECIAL  RSHIFT BLOCK  •  H HITBOXES'
+        ? this.localInputConfiguration === 'P1_GAMEPAD'
+          ? 'P1  XBOX: STICK / D-PAD MOVE  A JUMP  B CROUCH  X/Y PUNCH  LB/RB KICK  RT SPECIAL  LT BLOCK\nP2  MAC: A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK'
+          : this.localInputConfiguration === 'P2_GAMEPAD'
+            ? 'P1  MAC: A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  XBOX: STICK / D-PAD MOVE  A JUMP  B CROUCH  X/Y PUNCH  LB/RB KICK  RT SPECIAL  LT BLOCK'
+            : 'P1  MAC: A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nP2  ←/→ MOVE  ↑ JUMP  ↓ CROUCH  NUM 1/2 PUNCH  NUM 4/5 KICK  NUM 6 SPECIAL  RSHIFT BLOCK'
         : this.onlineRoom ? `ONLINE PLAYER ${this.onlineSlot}  •  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK` : 'ONLINE TWO PLAYER  •  CREATE OR JOIN A PRIVATE ROOM IN THE LOBBY');
     if (this.mode === 'ONLINE_TWO_PLAYER' && this.onlineRoom) this.controlsText.setText(`ONLINE PLAYER ${this.onlineSlot}  •  A/D MOVE  W JUMP  S CROUCH  J/K PUNCH  U/I KICK  O SPECIAL  L BLOCK\nOnline match cannot be paused locally · Escape leaves the room`);
     this.updateOverlay();
@@ -388,6 +462,9 @@ export class FightingScene extends Phaser.Scene {
     canvas.dataset.opponentHealthRatio = String(this.opponent.health / 100);
     canvas.dataset.aiState = this.ai.state;
     canvas.dataset.gameMode = this.mode;
+    canvas.dataset.controllerConnected = String(this.gamepadController.isConnected);
+    canvas.dataset.controllerUsable = String(this.gamepadController.isUsable);
+    canvas.dataset.inputAssignment = this.localInputConfiguration;
     canvas.dataset.playerAttack = this.player.currentAttack ?? '';
     canvas.dataset.playerAttackPhase = this.player.attackPhase ?? '';
     canvas.dataset.playerAnimation = this.playerSprite?.anims.currentAnim?.key ?? 'none';
@@ -424,7 +501,6 @@ export class FightingScene extends Phaser.Scene {
     });
     room.onMessage<{ sentAt: number }>('net:pong', (message) => { this.netLatencyMs = Math.max(0, performance.now() - message.sentAt); });
     room.onLeave(() => { this.onlineRoom = null; this.onlineSlot = null; this.remoteTarget = null; this.match.state = 'READY'; this.mode = 'SINGLE_PLAYER'; this.lastResultKey = ''; this.game.events.emit('menu:show'); this.updatePresentation(); });
-    this.stateText.setText(`ONLINE MATCH  •  PLAYER ${slot}`);
   }
 
   private applyOnlineFighter(combatant: Combatant, source: OnlineLobbyState['fighter1']): void {
@@ -468,36 +544,12 @@ export class FightingScene extends Phaser.Scene {
     this.opponent.fighter.x += (ox - this.opponent.fighter.x) * factor; this.opponent.fighter.y += (oy - this.opponent.fighter.y) * factor;
   }
 
-  private drawHealthBars(): void {
-    const graphics = this.healthGraphics;
-    graphics.clear();
-    const barY = 76;
-    const barHeight = 27;
-    const barWidth = 440;
-    const playerX = 65;
-    const opponentX = 775;
-    const playerHealthWidth = barWidth * this.player.health / 100;
-    const opponentHealthWidth = barWidth * this.opponent.health / 100;
-
-    // Red damage track with a green live portion keeps health readable
-    // without the former solid charcoal bar backing.
-    graphics.fillStyle(0xb91c1c, 0.72).fillRect(playerX, barY, barWidth, barHeight);
-    graphics.fillStyle(0xb91c1c, 0.72).fillRect(opponentX, barY, barWidth, barHeight);
-    graphics.fillStyle(0x22c55e, 1).fillRect(playerX, barY, playerHealthWidth, barHeight);
-    graphics.fillStyle(0x22c55e, 1).fillRect(opponentX + barWidth - opponentHealthWidth, barY, opponentHealthWidth, barHeight);
-
-    // A slim inset highlight and warm outline give the bars definition
-    // while leaving the arena visible around them.
-    graphics.fillStyle(0xffffff, 0.2).fillRect(playerX + 2, barY + 2, Math.max(0, playerHealthWidth - 4), 3);
-    graphics.fillStyle(0xffffff, 0.2).fillRect(opponentX + barWidth - opponentHealthWidth + 2, barY + 2, Math.max(0, opponentHealthWidth - 4), 3);
-    graphics.lineStyle(2, 0xfef3c7, 0.9).strokeRect(playerX, barY, barWidth, barHeight).strokeRect(opponentX, barY, barWidth, barHeight);
-  }
-
   private updateOverlay(): void {
     const { width, height } = this.scale;
-    const visible = this.match.state !== 'FIGHTING';
+    const visible = this.match.state === 'READY' || this.match.state === 'COUNTDOWN';
     this.overlay.setVisible(visible).setPosition(width / 2, height * 0.51);
     this.overlayText.setVisible(visible).setPosition(width / 2, height * 0.51);
+    this.game.canvas.dataset.readyOverlayVisible = String(visible);
     let message: string;
     if (this.match.state === 'READY') message = `READY?\n${this.mode === 'SINGLE_PLAYER' ? '▶ 1  SINGLE PLAYER' : '   1  SINGLE PLAYER'}\n${this.mode === 'LOCAL_TWO_PLAYER' ? '▶ 2  LOCAL TWO PLAYER' : '   2  LOCAL TWO PLAYER'}\n${this.mode === 'ONLINE_TWO_PLAYER' ? '▶ 3  ONLINE TWO PLAYER' : '   3  ONLINE TWO PLAYER'}\n${this.mode === 'ONLINE_TWO_PLAYER' ? 'CREATE OR JOIN IN LOBBY' : 'PRESS ENTER TO START'}`;
     else if (this.match.state === 'COUNTDOWN') message = String(Math.max(1, Math.ceil(this.match.countdownRemainingSeconds)));
@@ -543,4 +595,21 @@ export class FightingScene extends Phaser.Scene {
     const idleKey = `${characterId}-idle`;
     return this.anims.exists(idleKey) ? `${characterId}-frame-frames/idle-00.png` : `${characterId}-fallback-idle`;
   }
+}
+
+function mergePlayerInput(keyboard: PlayerInput, gamepad: PlayerInput, includeKeyboardActions: boolean): PlayerInput {
+  const keyboardHorizontal = includeKeyboardActions ? keyboard.horizontal : 0;
+  const gamepadHorizontal = gamepad.horizontal;
+  return {
+    horizontal: keyboardHorizontal + gamepadHorizontal === 0 ? 0 : keyboardHorizontal + gamepadHorizontal < 0 ? -1 : 1,
+    jumpPressed: gamepad.jumpPressed || (includeKeyboardActions && keyboard.jumpPressed),
+    crouchHeld: gamepad.crouchHeld || (includeKeyboardActions && keyboard.crouchHeld),
+    attackPressed: gamepad.attackPressed ?? (includeKeyboardActions ? keyboard.attackPressed : null),
+    blockHeld: gamepad.blockHeld || (includeKeyboardActions && keyboard.blockHeld),
+    toggleHitboxes: keyboard.toggleHitboxes,
+    startMatchPressed: keyboard.startMatchPressed || gamepad.startMatchPressed,
+    escapePressed: keyboard.escapePressed || gamepad.escapePressed,
+    pausePressed: keyboard.pausePressed || gamepad.pausePressed,
+    selectedMode: keyboard.selectedMode
+  };
 }

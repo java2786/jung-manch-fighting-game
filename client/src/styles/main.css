@@ -3,6 +3,7 @@ html, body, #game-root { width: 100%; height: 100%; margin: 0; overflow: hidden;
 body { min-width: 320px; min-height: 240px; background: #111827; }
 canvas { display: block; }
 #game-menu-root:not([hidden]) { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow: auto; padding: clamp(12px, 3vw, 32px); box-sizing: border-box; background: linear-gradient(135deg, rgb(8 15 28 / 90%), rgb(12 22 38 / 83%)); backdrop-filter: blur(5px); }
+#game-menu-root[data-active-view="result"]:not([hidden]) { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #game-menu-root[hidden] { display: none; }
 #online-lobby-root:not([hidden]) { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgb(5 10 20 / 88%); }
 #online-lobby-root[hidden] { display: none; }
@@ -28,6 +29,11 @@ canvas { display: block; }
 .jm-info-card h3 { margin: 0 0 6px; color: #fbbf24; }
 .jm-help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .jm-help-grid > div { padding: 12px 14px; border-radius: 10px; background: #111b2b; }
+.jm-device-options { display: grid; gap: 8px; margin: 16px 0; }
+.jm-device-options button[aria-pressed="true"] { border-color: #fbbf24; background: #35455d; box-shadow: inset 3px 0 #fbbf24; }
+.jm-controller-select { display: grid; gap: 7px; margin: 14px 0; font-size: 14px; font-weight: 700; }
+.jm-controller-select select { min-height: 42px; padding: 9px 12px; border: 1px solid #64748b; border-radius: 8px; color: #f8fafc; background: #111b2b; font: inherit; }
+.jm-device-options button:disabled, .jm-flow-card button:disabled { opacity: .55; cursor: not-allowed; }
 .jm-help-grid p { font-size: 13px; }
 .jm-range { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; margin: 20px 0; font-weight: 700; }
 .jm-range output { color: #fbbf24; font-variant-numeric: tabular-nums; }
