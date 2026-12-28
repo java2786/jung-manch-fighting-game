@@ -56,7 +56,7 @@ export class FightingScene extends Phaser.Scene {
   private enforceSeparationEnabled = true;
   private showHitboxes = false;
   private lastHits: HitEvent[] = [];
-  private readonly scaleFactor = 2.15;
+  private readonly scaleFactor = 2.65;
   private aiRandomSeed = 0x4a554e47;
   private onlineRoom: Room<OnlineLobbyState> | null = null;
   private onlineSlot: PlayerSlot | null = null;
@@ -109,7 +109,7 @@ export class FightingScene extends Phaser.Scene {
     this.playerSprite = this.add.sprite(playerFighter.x, groundY, this.initialTexture('spoontail')).setOrigin(0.5, 1).setScale(this.scaleFactor);
     this.opponentSprite = this.add.sprite(opponentFighter.x, groundY, this.initialTexture('kettleronin')).setOrigin(0.5, 1).setScale(this.scaleFactor);
 
-    this.add.rectangle(width / 2, 88, width, 144, 0x111827, 0.82).setDepth(5);
+    this.add.rectangle(width / 2, 88, width, 144, 0x111827, 0.42).setDepth(5);
     this.add.text(275, 41, 'SPOONTAIL', { color: '#fff7ed', fontSize: '19px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
     this.add.text(width - 275, 41, 'KETTLERONIN', { color: '#fff7ed', fontSize: '19px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
     this.timerText = this.add.text(width / 2, 40, '90', { color: '#fef3c7', fontSize: '32px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
@@ -471,11 +471,26 @@ export class FightingScene extends Phaser.Scene {
   private drawHealthBars(): void {
     const graphics = this.healthGraphics;
     graphics.clear();
-    graphics.fillStyle(0x374151, 1).fillRect(65, 76, 440, 27).fillRect(775, 76, 440, 27);
-    graphics.fillStyle(0x22c55e, 1).fillRect(65, 76, 440 * this.player.health / 100, 27);
-    const opponentWidth = 440 * this.opponent.health / 100;
-    graphics.fillStyle(0xef4444, 1).fillRect(1215 - opponentWidth, 76, opponentWidth, 27);
-    graphics.lineStyle(2, 0xfef3c7, 1).strokeRect(65, 76, 440, 27).strokeRect(775, 76, 440, 27);
+    const barY = 76;
+    const barHeight = 27;
+    const barWidth = 440;
+    const playerX = 65;
+    const opponentX = 775;
+    const playerHealthWidth = barWidth * this.player.health / 100;
+    const opponentHealthWidth = barWidth * this.opponent.health / 100;
+
+    // Red damage track with a green live portion keeps health readable
+    // without the former solid charcoal bar backing.
+    graphics.fillStyle(0xb91c1c, 0.72).fillRect(playerX, barY, barWidth, barHeight);
+    graphics.fillStyle(0xb91c1c, 0.72).fillRect(opponentX, barY, barWidth, barHeight);
+    graphics.fillStyle(0x22c55e, 1).fillRect(playerX, barY, playerHealthWidth, barHeight);
+    graphics.fillStyle(0x22c55e, 1).fillRect(opponentX + barWidth - opponentHealthWidth, barY, opponentHealthWidth, barHeight);
+
+    // A slim inset highlight and warm outline give the bars definition
+    // while leaving the arena visible around them.
+    graphics.fillStyle(0xffffff, 0.2).fillRect(playerX + 2, barY + 2, Math.max(0, playerHealthWidth - 4), 3);
+    graphics.fillStyle(0xffffff, 0.2).fillRect(opponentX + barWidth - opponentHealthWidth + 2, barY + 2, Math.max(0, opponentHealthWidth - 4), 3);
+    graphics.lineStyle(2, 0xfef3c7, 0.9).strokeRect(playerX, barY, barWidth, barHeight).strokeRect(opponentX, barY, barWidth, barHeight);
   }
 
   private updateOverlay(): void {
