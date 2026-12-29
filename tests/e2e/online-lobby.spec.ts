@@ -80,6 +80,9 @@ test('two independent browser contexts launch and synchronize an authoritative m
 
     const firstCanvas = first.page.locator('canvas');
     const secondCanvas = second.page.locator('canvas');
+    await second.page.keyboard.down('d');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-x'))).toBeGreaterThan(1100);
+    await second.page.keyboard.up('d');
     const initialX = Number(await firstCanvas.getAttribute('data-player-x'));
     await first.page.evaluate(() => {
       const target = window as Window & { __mockGamepads?: Array<MockPad | null> };
@@ -136,8 +139,19 @@ test('two independent browser contexts launch and synchronize an authoritative m
     expect(blockedHealthBefore - Number(await firstCanvas.getAttribute('data-player-health'))).toBe(3);
     await first.page.keyboard.up('l');
 
+    await second.page.keyboard.down('d');
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-x')) - Number(await firstCanvas.getAttribute('data-player-x'))).toBeGreaterThan(320);
+    await second.page.keyboard.up('d');
+    const specialHealthBefore = Number(await firstCanvas.getAttribute('data-opponent-health'));
+    await first.page.keyboard.press('o');
+    await expect(secondCanvas).toHaveAttribute('data-player-projectile-active', 'true', { timeout: 3000 });
+    const remoteProjectileX = Number(await secondCanvas.getAttribute('data-player-projectile-x'));
+    await expect.poll(async () => Number(await secondCanvas.getAttribute('data-player-projectile-x'))).toBeGreaterThan(remoteProjectileX + 20);
+    await expect.poll(async () => Number(await firstCanvas.getAttribute('data-opponent-health'))).toBe(specialHealthBefore - 20, { timeout: 3000 });
+    await expect(secondCanvas).toHaveAttribute('data-player-projectile-active', 'false');
+
     let previousHealth = Number(await firstCanvas.getAttribute('data-opponent-health'));
-    for (let hit = 0; hit < 5; hit += 1) {
+    for (let hit = 0; hit < 4; hit += 1) {
       await first.page.waitForTimeout(1450);
       const gap = Number(await firstCanvas.getAttribute('data-opponent-x')) - Number(await firstCanvas.getAttribute('data-player-x'));
       if (gap > 205) {

@@ -46,10 +46,23 @@ for (const { key, attack, damage } of attackCases) {
     await loadCombat(page);
     await putTargetInRange(page);
     const canvas = page.locator('canvas');
+    if (attack === 'special') {
+      await page.evaluate(() => {
+        const api = (window as Window & { __jungManchGame?: CombatApi }).__jungManchGame;
+        const x = api?.getState().player.fighter.x ?? 435;
+        api?.positionOpponent(x + 400);
+      });
+    }
     await page.keyboard.down(key);
     await expect(canvas).toHaveAttribute('data-player-attack', attack);
     await expect(canvas).toHaveAttribute('data-player-animation', `spoontail-${attack}`);
+    if (attack === 'special') {
+      await expect(canvas).toHaveAttribute('data-player-projectile-active', 'true');
+      const projectileX = Number(await canvas.getAttribute('data-player-projectile-x'));
+      await expect.poll(async () => Number(await canvas.getAttribute('data-player-projectile-x'))).toBeGreaterThan(projectileX + 20);
+    }
     await expect.poll(() => canvas.getAttribute('data-opponent-health')).toBe(String(100 - damage));
+    if (attack === 'special') await expect(canvas).toHaveAttribute('data-player-projectile-active', 'false');
     await expect(canvas).toHaveAttribute('data-opponent-health-ratio', String((100 - damage) / 100));
     await expect(canvas).toHaveAttribute('data-opponent-state', 'hit-reaction');
     await page.waitForTimeout(650);

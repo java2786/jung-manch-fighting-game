@@ -40,6 +40,8 @@ export class FightingScene extends Phaser.Scene {
   private opponent!: Combatant;
   private playerSprite!: Phaser.GameObjects.Sprite;
   private opponentSprite!: Phaser.GameObjects.Sprite;
+  private playerProjectile!: Phaser.GameObjects.Arc;
+  private opponentProjectile!: Phaser.GameObjects.Arc;
   private controller!: PlayerController;
   private playerTwoController!: PlayerController;
   private macKeyboardPlayerTwo!: PlayerController;
@@ -108,6 +110,8 @@ export class FightingScene extends Phaser.Scene {
     this.player = new Combatant(playerFighter);
     this.opponent = new Combatant(opponentFighter);
     this.ai = new AIController(this.opponent, DEFAULT_AI_CONFIG, () => this.nextAiRandom());
+    this.playerProjectile = this.add.circle(0, 0, 19, 0x39bdf8, 0.96).setStrokeStyle(4, 0xb9f5ff, 1).setDepth(3).setVisible(false);
+    this.opponentProjectile = this.add.circle(0, 0, 19, 0xff6b35, 0.96).setStrokeStyle(4, 0xffd1a6, 1).setDepth(3).setVisible(false);
 
     const characterMetadata = new Map(characterIds.map((character) => [character, loadCharacterMetadata(this, character)] as const));
     for (const character of characterIds) registerCharacterAnimations(this, character, characterMetadata.get(character) ?? null);
@@ -283,6 +287,7 @@ export class FightingScene extends Phaser.Scene {
       for (const hit of frameHits) this.game.events.emit('audio:play', hit.attackId === 'special' ? 'special' : hit.blocked ? 'block' : 'hit');
     }
     this.match.update(dt, this.player.health, this.opponent.health);
+    if (this.match.state !== 'FIGHTING') this.combatEngine.clearProjectiles(this.player, this.opponent);
     this.updatePresentation();
   }
 
@@ -415,13 +420,19 @@ export class FightingScene extends Phaser.Scene {
   private updatePresentation(deltaSeconds = 1 / 60): void {
     this.syncSprite(this.playerSprite, this.player, 'spoontail');
     this.syncSprite(this.opponentSprite, this.opponent, 'kettleronin');
+    const onlineState = this.onlineRoom?.state;
+    this.syncProjectile(this.playerProjectile, onlineState
+      ? onlineState.fighter1.projectileActive ? { x: onlineState.fighter1.projectileX, y: onlineState.fighter1.projectileY } : null
+      : this.player.projectile);
+    this.syncProjectile(this.opponentProjectile, onlineState
+      ? onlineState.fighter2.projectileActive ? { x: onlineState.fighter2.projectileX, y: onlineState.fighter2.projectileY } : null
+      : this.opponent.projectile);
     this.drawHitboxes();
     let status = `MATCH ${this.match.state}  •  ${this.mode === 'SINGLE_PLAYER' ? `AI ${this.ai.state}` : this.mode === 'LOCAL_TWO_PLAYER' ? 'LOCAL TWO PLAYER' : 'ONLINE TWO PLAYER'}${this.showHitboxes ? '  •  HITBOXES ON' : ''}`;
     if (this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration !== 'KEYBOARD_ONLY' && !this.gamepadController.isConnected) status = 'CONTROLLER DISCONNECTED · INPUTS RELEASED · RECONNECT TO RESUME';
     else if (this.mode === 'LOCAL_TWO_PLAYER' && this.localInputConfiguration !== 'KEYBOARD_ONLY' && !this.gamepadController.isUsable) status = 'CONTROLLER MAPPING UNSUPPORTED · USE A STANDARD XBOX GAMEPAD';
     if (this.onlineRoom?.state.matchPhase === 'PLAYER_DISCONNECTED') status = 'OPPONENT DISCONNECTED · WAITING FOR RECONNECT';
     if (this.onlineRoom && this.netDebug) status = `NET ${this.onlineRoom.connection.isOpen ? 'CONNECTED' : 'LOST'}  •  ROOM ${this.onlineRoom.roomId}  •  P${this.onlineSlot}  •  RTT ${this.netLatencyMs < 0 ? '—' : `${Math.round(this.netLatencyMs)}ms`}  •  UPDATES ${this.netUpdateCount}  •  LAST ${Math.round(performance.now() - this.netLastUpdateAt)}ms`;
-    const onlineState = this.onlineRoom?.state;
     this.hud.update({
       player1Health: this.player.health,
       player2Health: this.opponent.health,
@@ -467,6 +478,10 @@ export class FightingScene extends Phaser.Scene {
     canvas.dataset.inputAssignment = this.localInputConfiguration;
     canvas.dataset.playerAttack = this.player.currentAttack ?? '';
     canvas.dataset.playerAttackPhase = this.player.attackPhase ?? '';
+    canvas.dataset.playerProjectileActive = String(onlineState?.fighter1.projectileActive ?? this.player.projectile !== null);
+    canvas.dataset.playerProjectileX = String(onlineState?.fighter1.projectileX ?? this.player.projectile?.x ?? 0);
+    canvas.dataset.opponentProjectileActive = String(onlineState?.fighter2.projectileActive ?? this.opponent.projectile !== null);
+    canvas.dataset.opponentProjectileX = String(onlineState?.fighter2.projectileX ?? this.opponent.projectile?.x ?? 0);
     canvas.dataset.playerAnimation = this.playerSprite?.anims.currentAnim?.key ?? 'none';
     canvas.dataset.opponentAnimation = this.opponentSprite?.anims.currentAnim?.key ?? 'none';
     canvas.dataset.hitboxesVisible = String(this.showHitboxes);
@@ -566,6 +581,11 @@ export class FightingScene extends Phaser.Scene {
       ? (this.match.state === 'DRAW' ? undefined : (this.match.state === 'PLAYER_WON') === (combatant === this.player) ? 'victory' : 'defeat')
       : undefined;
     playFighterAnimation(sprite, characterId, combatant.fighter.state, combatant.attackDefinition?.animation, outcomePose);
+  }
+
+  private syncProjectile(sprite: Phaser.GameObjects.Arc, projectile: { x: number; y: number } | null): void {
+    if (!projectile) { sprite.setVisible(false); return; }
+    sprite.setPosition(projectile.x, projectile.y).setVisible(true);
   }
 
   private drawHitboxes(): void {

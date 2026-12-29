@@ -98,6 +98,62 @@ describe('combat definitions and state machine', () => {
     expect(second.health).toBe(100);
   });
 
+  it('launches a special projectile forward, moves it, and damages only on collision once', () => {
+    const { first, second, engine } = pair(200, 500);
+    expect(first.startAttack('special')).toBe(true);
+    for (let index = 0; index < 7; index += 1) engine.updatePair(first, second, 0.05);
+    expect(first.projectile).not.toBeNull();
+    expect(first.projectile?.direction).toBe('right');
+    const launchX = first.projectile!.x;
+    expect(launchX).toBeGreaterThan(first.fighter.x + 24);
+    expect(second.health).toBe(100);
+    const hits = Array.from({ length: 10 }, () => engine.updatePair(first, second, 0.05)).flat();
+    expect(hits.filter((hit) => hit.attackId === 'special')).toHaveLength(1);
+    expect(second.health).toBe(80);
+    expect(first.projectile).toBeNull();
+  });
+
+  it('launches a special projectile left when facing left', () => {
+    const { first, second, engine } = pair(800, 500);
+    expect(first.fighter.facing).toBe('left');
+    expect(first.startAttack('special')).toBe(true);
+    for (let index = 0; index < 7; index += 1) engine.updatePair(first, second, 0.05);
+    const launchX = first.projectile?.x ?? 0;
+    expect(launchX).toBeLessThan(first.fighter.x - 24);
+    for (let index = 0; index < 12; index += 1) engine.updatePair(first, second, 0.05);
+    expect(second.health).toBe(80);
+    expect(first.projectile).toBeNull();
+  });
+
+  it('clears an unhit projectile at arena bounds and on explicit match cleanup', () => {
+    const { first, second, engine } = pair(500, 200);
+    first.fighter.facing = 'right';
+    expect(first.startAttack('special')).toBe(true);
+    for (let index = 0; index < 30 && first.projectile === null; index += 1) engine.updatePair(first, second, 0.05);
+    expect(first.projectile).not.toBeNull();
+    for (let index = 0; index < 30 && first.projectile !== null; index += 1) engine.updatePair(first, second, 0.05);
+    expect(first.projectile).toBeNull();
+    expect(second.health).toBe(100);
+
+    first.reset(500, 'right');
+    first.startAttack('special');
+    for (let index = 0; index < 7; index += 1) engine.updatePair(first, second, 0.05);
+    expect(first.projectile).not.toBeNull();
+    engine.clearProjectiles(first, second);
+    expect(first.projectile).toBeNull();
+    expect(second.projectile).toBeNull();
+  });
+
+  it('applies the existing blocking rule to a special projectile', () => {
+    const { first, second, engine } = pair(200, 500);
+    second.setBlocking(true);
+    expect(first.startAttack('special')).toBe(true);
+    const hits = Array.from({ length: 20 }, () => engine.updatePair(first, second, 0.05)).flat();
+    expect(hits.filter((hit) => hit.attackId === 'special')).toHaveLength(1);
+    expect(hits.find((hit) => hit.attackId === 'special')).toMatchObject({ damage: 5, blocked: true });
+    expect(second.health).toBe(95);
+  });
+
   it('reduces blockable damage to 25 percent chip and avoids hit reaction', () => {
     const { first, second, engine } = pair();
     second.setBlocking(true);

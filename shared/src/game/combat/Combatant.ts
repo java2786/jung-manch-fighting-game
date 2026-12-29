@@ -1,13 +1,22 @@
 import { ATTACKS, MAX_HEALTH, type AttackDefinition, type AttackId, type Rectangle } from './AttackDefinitions.js';
-import { FighterModel } from '../fighter/FighterModel.js';
+import { FighterModel, type FacingDirection } from '../fighter/FighterModel.js';
 
 export type AttackPhase = 'startup' | 'active' | 'recovery';
+
+export interface ProjectileState {
+  x: number;
+  y: number;
+  direction: FacingDirection;
+  width: number;
+  height: number;
+}
 
 export class Combatant {
   public health = MAX_HEALTH;
   public currentAttack: AttackId | null = null;
   public attackPhase: AttackPhase | null = null;
   public activeHitbox: Rectangle | null = null;
+  public projectile: ProjectileState | null = null;
   public lastDamage = 0;
   private phaseRemaining = 0;
   private hitStunRemaining = 0;
@@ -15,6 +24,7 @@ export class Combatant {
   private readonly cooldowns = new Map<AttackId, number>();
   private readonly hitTargets = new Set<string>();
   private execution = 0;
+  private projectileExecution = 0;
 
   public constructor(public readonly fighter: FighterModel) {}
 
@@ -27,7 +37,7 @@ export class Combatant {
   }
 
   public canStartAttack(id: AttackId): boolean {
-    return this.health > 0 && this.fighter.grounded && (this.fighter.state === 'idle' || this.fighter.state === 'walking' || this.fighter.state === 'crouching') && (this.cooldowns.get(id) ?? 0) <= 0;
+    return this.health > 0 && this.fighter.grounded && (this.fighter.state === 'idle' || this.fighter.state === 'walking' || this.fighter.state === 'crouching') && (this.cooldowns.get(id) ?? 0) <= 0 && (id !== 'special' || this.projectile === null);
   }
 
   public startAttack(id: AttackId): boolean {
@@ -131,10 +141,20 @@ export class Combatant {
     this.cooldowns.clear();
     this.hitTargets.clear();
     this.execution = 0;
+    this.projectileExecution = 0;
+    this.projectile = null;
     this.fighter.reset(x, facing);
   }
 
   public get currentExecution(): number {
     return this.execution;
+  }
+
+  public get currentProjectileExecution(): number {
+    return this.projectileExecution;
+  }
+
+  public markProjectileLaunched(): void {
+    this.projectileExecution = this.execution;
   }
 }

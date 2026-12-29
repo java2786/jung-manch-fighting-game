@@ -319,12 +319,18 @@ export class PrivateDuelRoom extends Room<DuelRoomOptions> {
       dest.grounded = fighter.fighter.grounded; dest.facing = fighter.fighter.facing; dest.movementState = fighter.fighter.state;
       dest.combatState = fighter.state; dest.attack = fighter.currentAttack ?? ''; dest.attackPhase = fighter.attackPhase ?? ''; dest.health = fighter.health;
       dest.specialCooldownSeconds = fighter.cooldownRemaining('special');
+      dest.projectileActive = fighter.projectile !== null;
+      dest.projectileX = fighter.projectile?.x ?? 0;
+      dest.projectileY = fighter.projectile?.y ?? 0;
+      dest.projectileDirection = fighter.projectile?.direction ?? fighter.fighter.facing;
     }
   }
 
   private finish(phase: 'PLAYER_1_WON' | 'PLAYER_2_WON' | 'DRAW' | 'MATCH_ABANDONED', winner: 0 | PlayerSlot, reason: 'KO' | 'TIMEOUT' | 'DISCONNECT'): void {
     if (['PLAYER_1_WON', 'PLAYER_2_WON', 'DRAW', 'MATCH_ABANDONED'].includes(this.state.matchPhase)) return;
     this.state.matchPhase = phase; this.state.result = `${phase}:${winner}:${reason}`;
+    if (this.fighters) this.combatEngine.clearProjectiles(...this.fighters);
+    this.publishFighters();
     this.broadcast('match:result', { phase, winner, reason });
   }
 

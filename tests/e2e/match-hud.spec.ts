@@ -6,6 +6,7 @@ test('fight HUD follows health, special cooldown, and the match clock', async ({
   await expect(canvas).toHaveAttribute('data-game-ready', 'true', { timeout: 60_000 });
   await page.getByRole('button', { name: 'Practice Mode' }).click();
   await expect(canvas).toHaveAttribute('data-match-state', 'FIGHTING', { timeout: 6_000 });
+  await page.evaluate(() => (window as Window & { __jungManchGame?: { setAIEnabledForTesting: (enabled: boolean) => void } }).__jungManchGame?.setAIEnabledForTesting(false));
   await expect(canvas).toHaveAttribute('data-hud-p1-health', '100/100');
   await expect(canvas).toHaveAttribute('data-hud-p2-health', '100/100');
   await expect(canvas).toHaveAttribute('data-hud-time', /^01:2\d$/);

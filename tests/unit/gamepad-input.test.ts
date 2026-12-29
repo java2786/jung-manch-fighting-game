@@ -78,6 +78,15 @@ describe('standard Xbox gamepad input', () => {
     adapter.destroy();
   });
 
+  it('preserves simultaneous jump and d-pad direction for diagonal movement', () => {
+    const gamepad = makeGamepad();
+    const adapter = new GamepadInputAdapter(undefined, () => [gamepad], 0.2, new EventTarget());
+    press(gamepad, 0);
+    press(gamepad, 15);
+    expect(adapter.read()).toMatchObject({ horizontal: 1, jumpPressed: true });
+    adapter.destroy();
+  });
+
   it.each([[3, 'heavy-punch'], [4, 'light-kick'], [5, 'heavy-kick'], [7, 'special']] as const)('maps Xbox button %s to %s', (buttonIndex, attackId) => {
     const gamepad = makeGamepad();
     const adapter = new GamepadInputAdapter(undefined, () => [gamepad], 0.2, new EventTarget());

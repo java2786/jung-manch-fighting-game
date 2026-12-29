@@ -46,6 +46,33 @@ describe('FighterModel movement', () => {
     expect(fighter.state).toBe('idle');
   });
 
+  it('moves left and right during a jump with reduced air speed and lands normally', () => {
+    const fighter = new FighterModel('test', 'Test', 100, config);
+    fighter.update({ horizontal: 1, jumpPressed: true, crouchHeld: false }, 0.05);
+    expect(fighter.grounded).toBe(false);
+    expect(fighter.x).toBeCloseTo(103.75);
+    expect(fighter.y).toBeLessThan(300);
+    const velocityAfterTakeoff = fighter.velocityY;
+    fighter.update({ horizontal: -1, jumpPressed: true, crouchHeld: false }, 0.05);
+    expect(fighter.x).toBeCloseTo(100);
+    expect(fighter.velocityY).toBeGreaterThan(velocityAfterTakeoff);
+    expect(fighter.velocityY).toBeGreaterThan(config.jumpVelocity);
+    for (let index = 0; index < 100; index += 1) fighter.update({ horizontal: 0, jumpPressed: false, crouchHeld: false }, 0.05);
+    expect(fighter.grounded).toBe(true);
+    expect(fighter.y).toBe(config.groundY);
+  });
+
+  it('clamps airborne horizontal movement at both arena boundaries', () => {
+    const fighter = new FighterModel('test', 'Test', 179, config);
+    fighter.update({ horizontal: 1, jumpPressed: true, crouchHeld: false }, 0.05);
+    expect(fighter.x).toBe(180);
+    fighter.setPosition(21);
+    fighter.state = 'jumping';
+    fighter.grounded = false;
+    fighter.update({ horizontal: -1, jumpPressed: true, crouchHeld: false }, 0.05);
+    expect(fighter.x).toBe(20);
+  });
+
   it('does not let crouch or idle override an airborne jump', () => {
     const fighter = new FighterModel('spoontail', 'SpoonTail', 100, config);
     fighter.update({ horizontal: 0, jumpPressed: true, crouchHeld: false }, 0.01);

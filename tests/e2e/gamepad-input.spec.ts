@@ -20,6 +20,7 @@ async function setGamepad(page: Page, connected: boolean, index = 0): Promise<vo
     const event = new Event(isConnected ? 'gamepadconnected' : 'gamepaddisconnected');
     Object.defineProperty(event, 'gamepad', { value: pad });
     window.dispatchEvent(event);
+    if (isConnected) window.dispatchEvent(new Event('focus'));
   }, { connected, index });
 }
 
@@ -84,9 +85,12 @@ test('P1 controller and P2 Mac keyboard both use the existing combat input pipel
   await pressPadButton(page, 2, false);
   await page.keyboard.press('j');
   await expect(canvas).toHaveAttribute('data-player-health', '95');
+  await expect(canvas).toHaveAttribute('data-player-state', 'idle', { timeout: 1_500 });
 
   await setPadAxis(page, 0, 0.9);
   await expect(canvas).toHaveAttribute('data-controller-connected', 'true');
+  const beforeDisconnectMove = Number(await canvas.getAttribute('data-player-x'));
+  await expect.poll(async () => Number(await canvas.getAttribute('data-player-x'))).toBeGreaterThan(beforeDisconnectMove + 10);
   const xBeforeDisconnect = Number(await canvas.getAttribute('data-player-x'));
   await setGamepad(page, false);
   await expect(canvas).toHaveAttribute('data-controller-connected', 'false');
@@ -95,8 +99,26 @@ test('P1 controller and P2 Mac keyboard both use the existing combat input pipel
   expect(xAfterDisconnect - xBeforeDisconnect).toBeLessThanOrEqual(3);
   await setGamepad(page, true);
   await expect(canvas).toHaveAttribute('data-controller-connected', 'true');
+  await page.evaluate((x) => (window as Window & { __jungManchGame?: GameApi }).__jungManchGame?.positionOpponent(x + 300), xAfterDisconnect);
   await setPadAxis(page, 0, 0.9);
   await expect.poll(async () => Number(await canvas.getAttribute('data-player-x'))).toBeGreaterThan(xAfterDisconnect + 20);
+});
+
+test('P1 controller supports simultaneous stick movement and jump', async ({ page }) => {
+  await installGamepadMock(page);
+  await page.goto('/');
+  await expect(page.locator('canvas')).toHaveAttribute('data-game-ready', 'true');
+  await setGamepad(page, true);
+  await startLocal(page);
+  const canvas = page.locator('canvas');
+  const beforeDiagonalJump = Number(await canvas.getAttribute('data-player-x'));
+  await setPadAxis(page, 0, 0.9);
+  await pressPadButton(page, 0, true);
+  await expect(canvas).toHaveAttribute('data-player-grounded', 'false');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-player-x'))).toBeGreaterThan(beforeDiagonalJump + 8);
+  await pressPadButton(page, 0, false);
+  await setPadAxis(page, 0, 0);
+  await expect(canvas).toHaveAttribute('data-player-grounded', 'true', { timeout: 3_000 });
 });
 
 test('reverse assignment routes keyboard to P1 and controller to P2', async ({ page }) => {
@@ -113,6 +135,13 @@ test('reverse assignment routes keyboard to P1 and controller to P2', async ({ p
   const opponentX = Number(await canvas.getAttribute('data-opponent-x'));
   await setPadAxis(page, 0, -0.9);
   await expect.poll(async () => Number(await canvas.getAttribute('data-opponent-x'))).toBeLessThan(opponentX - 20);
+  const beforeDiagonalJump = Number(await canvas.getAttribute('data-opponent-x'));
+  await pressPadButton(page, 0, true);
+  await expect(canvas).toHaveAttribute('data-opponent-grounded', 'false');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-opponent-x'))).toBeLessThan(beforeDiagonalJump - 8);
+  await pressPadButton(page, 0, false);
+  await setPadAxis(page, 0, 0);
+  await expect(canvas).toHaveAttribute('data-opponent-grounded', 'true', { timeout: 3_000 });
 });
 
 test('single-player accepts controller input without changing AI behavior', async ({ page }) => {

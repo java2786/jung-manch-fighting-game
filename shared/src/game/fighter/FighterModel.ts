@@ -75,8 +75,9 @@ export class FighterModel {
       return;
     }
 
-    if (this.grounded && input.horizontal !== 0) {
-      this.x = this.clampX(this.x + input.horizontal * this.config.moveSpeed * dt);
+    if (input.horizontal !== 0) {
+      const speed = this.config.moveSpeed * (this.grounded ? 1 : 0.75);
+      this.x = this.clampX(this.x + input.horizontal * speed * dt);
     }
 
     if (!this.grounded) {

@@ -63,11 +63,15 @@ test('both players move independently and local mode leaves AI inactive', async 
   await page.keyboard.down('ArrowLeft');
   await expect.poll(async () => Number(await canvas.getAttribute('data-opponent-x'))).toBeLessThan(p2x - 20);
   await page.keyboard.up('ArrowLeft');
+  const opponentXBeforeDiagonal = Number(await canvas.getAttribute('data-opponent-x'));
+  await page.keyboard.down('ArrowLeft');
   await page.keyboard.down('ArrowUp');
   await expect(canvas).toHaveAttribute('data-opponent-grounded', 'false');
   const jumpedState = await getGameState(page);
   expect(jumpedState.opponent.fighter.state).toBe('jumping');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-opponent-x'))).toBeLessThan(opponentXBeforeDiagonal - 5);
   await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('ArrowLeft');
   await page.evaluate(() => (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame?.positionOpponent(843));
   await page.keyboard.down('ArrowDown');
   await expect(canvas).toHaveAttribute('data-opponent-animation', 'kettleronin-crouch');
@@ -126,6 +130,23 @@ test('Player 2 keyboard-only fallback attacks work without a numeric keypad', as
   });
   await page.keyboard.press('n');
   await expect(canvas).toHaveAttribute('data-player-health', '95');
+});
+
+test('Player 2 special projectile travels toward Player 1 and deals special damage', async ({ page }) => {
+  await chooseLocal(page);
+  await startLocal(page);
+  const canvas = page.locator('canvas');
+  await page.evaluate(() => {
+    const api = (window as Window & { __jungManchGame?: LocalApi }).__jungManchGame;
+    const x = api?.getState().player.fighter.x ?? 435;
+    api?.positionOpponent(x + 400);
+  });
+  await page.keyboard.press('Numpad6');
+  await expect(canvas).toHaveAttribute('data-opponent-projectile-active', 'true');
+  const launchX = Number(await canvas.getAttribute('data-opponent-projectile-x'));
+  await expect.poll(async () => Number(await canvas.getAttribute('data-opponent-projectile-x'))).toBeLessThan(launchX - 20);
+  await expect(canvas).toHaveAttribute('data-player-health', '80', { timeout: 3_000 });
+  await expect(canvas).toHaveAttribute('data-opponent-projectile-active', 'false');
 });
 
 test('each player can block the other player attack', async ({ page }) => {
